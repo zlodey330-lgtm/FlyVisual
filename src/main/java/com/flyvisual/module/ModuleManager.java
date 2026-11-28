@@ -75,6 +75,7 @@ public final class ModuleManager {
 	private static FogModule fog;
 	private static TimeChangerModule timeChanger;
 	private static TotemAnimationModule totem;
+	private static HitColorModule hitColor;
 	private static CrosshairModule crosshair;
 	private static CapesModule capes;
 	private static SkyModule sky;
@@ -167,7 +168,8 @@ public final class ModuleManager {
 		MODULES.add(new BackpackModule());
 		MODULES.add(new MaskModule());
 		MODULES.add(new WingsModule());
-		MODULES.add(new HitColorModule());
+		hitColor = new HitColorModule();
+		MODULES.add(hitColor);
 		MODULES.add(fog);
 		MODULES.add(timeChanger);
 		MODULES.add(new BlockOutlineModule());
@@ -256,6 +258,10 @@ public final class ModuleManager {
 
 	public static TimeChangerModule timeChanger() {
 		return timeChanger;
+	}
+
+	public static HitColorModule hitColor() {
+		return hitColor;
 	}
 
 	public static TotemAnimationModule totem() {

@@ -31,10 +31,11 @@ import org.lwjgl.glfw.GLFW;
  * Позы накладываются в PlayerEntityModelMixin.
  */
 public class EmoteModule extends Module {
-	public static final String[] NAMES = {"Сикс сэвен", "Танец", "Приветствие", "Победа", "Хлопки", "Раздумье", "Поклон", "Робот",
-			"Волна", "Звезда", "Бокс", "Сердце", "Дирижёр", "Смех", "Пожать плечами", "Мунвок", "Салют", "Твист", "Флосс"};
+	public static final String[] NAMES = {"Сикс сэвен", "Танец", "Приветствие", "Хлопки", "Раздумье", "Поклон", "Робот",
+			"Звезда", "Бокс", "Сердце", "Смех", "Пожать плечами", "Мунвок", "Флосс", "Отжимания", "Танец Пенивайза"};
 	/** Длительность каждой эмоции в секундах при скорости 1.0. */
-	private static final float[] DURATIONS = {6.0f, 5.0f, 3.0f, 3.0f, 4.0f, 4.0f, 3.0f, 5.0f, 4.0f, 4.0f, 4.0f, 4.0f, 5.0f, 4.0f, 3.0f, 5.0f, 3.0f, 5.0f, 5.0f};
+	private static final float[] DURATIONS = {6.0f, 5.0f, 3.0f, 4.0f, 4.0f, 3.0f, 5.0f, 4.0f, 4.0f, 4.0f, 4.0f, 3.0f, 5.0f, 5.0f, 8.0f, 7.0f};
+	private static final int PUSHUP = 14;
 
 	private final KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 			"key.flyvisual.emotes",
@@ -238,6 +239,50 @@ public class EmoteModule extends Module {
 		digits.flush();
 	}
 
+	/** Фаза отжимания: 0 руки выпрямлены, 1 нижняя точка. */
+	private float pushPhase(float t) {
+		return 0.5f - 0.5f * (float) Math.cos(Math.max(0.0f, t - 0.5f) * (float) (Math.PI * 2.0) * 0.55f);
+	}
+
+	/** Сила «лежачей» позы 0..1 (плавно ложится и встаёт). */
+	private float proneFactor() {
+		if (index != PUSHUP) return 0.0f;
+		float t = (System.nanoTime() - startNanos) / 1.0e9f * speed.getFloat();
+		float f = Math.max(0.0f, Math.min(1.0f, Math.min(t / 0.5f, (DURATIONS[PUSHUP] - t) / 0.5f)));
+		return f * f * (3.0f - 2.0f * f);
+	}
+
+	/** Нужна ли сейчас поза лёжа: тогда рендер игрока поворачивает всю модель. */
+	public boolean wantsProne() {
+		return index == PUSHUP;
+	}
+
+	/**
+	 * Кладёт модель игрока горизонтально: корпус над землёй, носки на земле, руки упираются.
+	 * Вызывается в начале рендера игрока; в конце нужно сделать pop().
+	 */
+	public void applyProne(MatrixStack ms, float tickDelta, PlayerEntity p) {
+		float k = proneFactor();
+		if (k <= 0.001f) return;
+		float t = (System.nanoTime() - startNanos) / 1.0e9f * speed.getFloat();
+		float s = pushPhase(t);
+		float beta = (0.43f - 0.16f * s) * k;
+		float a = 180.0f - MathHelper.lerpAngleDegrees(tickDelta, p.prevBodyYaw, p.bodyYaw);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(a));
+		ms.translate(0.0f, -0.175f * k, 0.0f);
+		ms.translate(0.0f, 0.3f * k, 1.0f * k);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(beta));
+		ms.translate(0.0f, -0.3f * k, -1.0f * k);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(-90.0f * k));
+		ms.translate(0.0f, -1.0f * k, 0.3f * k);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-a));
+	}
+
+	/** Прятать ли предметы в руках: пока идёт любая эмоция. */
+	public boolean hidesItems() {
+		return index >= 0;
+	}
+
 	private static float lerp(float a, float b, float t) {
 		return a + (b - a) * t;
 	}
@@ -289,22 +334,21 @@ public class EmoteModule extends Module {
 				// Приветствие: правая рука поднята и машет
 				float w = t * tau * 1.6f;
 				set(m.rightArm, -2.75f, 0.0f, 0.35f * (float) Math.sin(w) + 0.2f, f);
+				m.head.yaw += 0.12f * (float) Math.sin(w * 0.5f) * f;
 			}
 			case 3 -> {
-				// Победа: обе руки вверх, лёгкое покачивание
-				float w = t * tau * 1.4f;
-				float s = (float) Math.sin(w);
-				set(m.rightArm, -3.0f + 0.15f * s, 0.0f, 0.25f, f);
-				set(m.leftArm, -3.0f - 0.15f * s, 0.0f, -0.25f, f);
-				m.head.pitch -= 0.2f * f;
-			}
-			case 4 -> {
 				// Хлопки: руки перед собой сходятся и расходятся
 				float c = 0.2f + 0.4f * (float) Math.sin(t * tau * 2.2f);
 				set(m.rightArm, -1.5f, -c, 0.0f, f);
 				set(m.leftArm, -1.5f, c, 0.0f, f);
 			}
-			case 6 -> {
+			case 4 -> {
+				// Раздумье: рука у подбородка, голова чуть наклонена
+				set(m.rightArm, -2.05f, -0.55f, 0.0f, f);
+				m.head.pitch += 0.15f * f;
+				m.head.yaw += 0.25f * (float) Math.sin(t * 1.2f) * f;
+			}
+			case 5 -> {
 				// Поклон: корпус и голова наклоняются вперёд и возвращаются
 				float b = (float) Math.sin(Math.PI * Math.max(0.0f, Math.min(1.0f, t / dur)));
 				set(m.body, 0.7f * b, 0.0f, 0.0f, f);
@@ -312,7 +356,7 @@ public class EmoteModule extends Module {
 				set(m.rightArm, 0.5f * b, 0.0f, 0.1f, f);
 				set(m.leftArm, 0.5f * b, 0.0f, -0.1f, f);
 			}
-			case 7 -> {
+			case 6 -> {
 				// Робот: резкие повороты и руки под прямым углом
 				int k = (int) (t * 3.0f) % 4;
 				float[] ra = {-1.57f, 0.0f, -1.57f, 0.0f};
@@ -322,14 +366,7 @@ public class EmoteModule extends Module {
 				set(m.body, 0.0f, k % 2 == 0 ? 0.35f : -0.35f, 0.0f, f);
 				m.head.yaw += (k < 2 ? 0.6f : -0.6f) * f;
 			}
-			case 8 -> {
-				// Волна: руки в стороны волнами
-				float w = t * tau * 1.3f;
-				set(m.rightArm, 0.15f * (float) Math.sin(w), 0.0f, 1.5f + 0.4f * (float) Math.sin(w), f);
-				set(m.leftArm, 0.15f * (float) Math.sin(w + 1.5f), 0.0f, -1.5f - 0.4f * (float) Math.sin(w + 1.0f), f);
-				set(m.body, 0.0f, 0.2f * (float) Math.sin(w), 0.0f, f);
-			}
-			case 9 -> {
+			case 7 -> {
 				// Звезда: руки и ноги раскрываются и закрываются
 				float ph = 0.5f + 0.5f * (float) Math.sin(t * tau * 1.2f);
 				set(m.rightArm, 0.0f, 0.0f, 0.2f + 2.7f * ph, f);
@@ -337,7 +374,7 @@ public class EmoteModule extends Module {
 				set(m.rightLeg, 0.0f, 0.0f, 0.05f + 0.4f * ph, f);
 				set(m.leftLeg, 0.0f, 0.0f, -0.05f - 0.4f * ph, f);
 			}
-			case 10 -> {
+			case 8 -> {
 				// Бокс: удары по очереди
 				float w = t * tau * 1.8f;
 				float a = Math.max(0.0f, (float) Math.sin(w));
@@ -347,21 +384,14 @@ public class EmoteModule extends Module {
 				set(m.body, 0.1f, 0.3f * (b - a), 0.0f, f);
 				m.head.yaw += 0.1f * (a - b) * f;
 			}
-			case 11 -> {
+			case 9 -> {
 				// Сердце: руки над головой образуют сердечко
 				float pulse = 0.08f * (float) Math.sin(t * tau * 2.0f);
 				set(m.rightArm, -2.9f + pulse, 0.0f, -0.6f, f);
 				set(m.leftArm, -2.9f + pulse, 0.0f, 0.6f, f);
 				m.head.pitch += 0.1f * f;
 			}
-			case 12 -> {
-				// Дирижёр: правая рука рисует круги, левая на поясе
-				float w = t * tau * 1.1f;
-				set(m.rightArm, -1.8f + 0.5f * (float) Math.sin(w), 0.6f * (float) Math.cos(w), 0.25f, f);
-				set(m.leftArm, -0.5f, 0.6f, -0.2f, f);
-				m.head.yaw += 0.15f * (float) Math.sin(w) * f;
-			}
-			case 13 -> {
+			case 10 -> {
 				// Смех: держится за живот, трясётся
 				float sh = (float) Math.sin(t * tau * 5.0f);
 				set(m.rightArm, -0.9f, -0.55f, 0.0f, f);
@@ -369,14 +399,14 @@ public class EmoteModule extends Module {
 				set(m.body, 0.15f + 0.06f * sh, 0.0f, 0.0f, f);
 				m.head.pitch += (-0.5f + 0.12f * sh) * f;
 			}
-			case 14 -> {
+			case 11 -> {
 				// Пожать плечами: руки в стороны ладонями вверх, голова вниз
 				float up = (float) Math.pow(Math.sin(Math.PI * Math.max(0.0f, Math.min(1.0f, t / dur * 2.0f % 1.0f))), 2.0);
 				set(m.rightArm, -0.5f, 0.0f, 0.7f + 0.3f * up, f);
 				set(m.leftArm, -0.5f, 0.0f, -0.7f - 0.3f * up, f);
 				m.head.pitch += 0.12f * up * f;
 			}
-			case 15 -> {
+			case 12 -> {
 				// Мунвок: ноги скользят, корпус отклонён назад
 				float w = t * tau * 0.9f;
 				float s = (float) Math.sin(w);
@@ -386,22 +416,7 @@ public class EmoteModule extends Module {
 				set(m.rightArm, -1.3f, 0.0f, 0.2f, f);
 				set(m.leftArm, 0.5f * s, 0.0f, -0.1f, f);
 			}
-			case 16 -> {
-				// Салют: рука у виска
-				set(m.rightArm, -2.5f, -0.25f, 0.0f, f);
-				set(m.leftArm, 0.0f, 0.0f, -0.05f, f);
-				m.head.pitch -= 0.05f * f;
-			}
-			case 17 -> {
-				// Твист: быстрые повороты корпуса и ног в разные стороны
-				float s = (float) Math.sin(t * tau * 1.6f);
-				set(m.body, 0.0f, 0.6f * s, 0.0f, f);
-				set(m.rightLeg, 0.0f, -0.5f * s, 0.0f, f);
-				set(m.leftLeg, 0.0f, -0.5f * s, 0.0f, f);
-				set(m.rightArm, -1.2f, 0.0f, 0.3f * s + 0.2f, f);
-				set(m.leftArm, -1.2f, 0.0f, 0.3f * s - 0.2f, f);
-			}
-			case 18 -> {
+			case 13 -> {
 				// Флосс: руки машут поперёк корпуса, корпус в обратную сторону
 				float s = (float) Math.sin(t * tau * 1.8f);
 				set(m.rightArm, 0.2f, 0.0f, -0.5f + 1.0f * s, f);
@@ -410,11 +425,32 @@ public class EmoteModule extends Module {
 				set(m.rightLeg, 0.0f, 0.0f, 0.2f * s, f);
 				set(m.leftLeg, 0.0f, 0.0f, 0.2f * s, f);
 			}
+			case PUSHUP -> {
+				// Отжимания: тело лежит (см. applyProne), руки упираются в землю и сгибаются
+				float s = pushPhase(t);
+				float beta = 0.43f - 0.16f * s;
+				float phi = (float) Math.acos(Math.max(0.0f, 1.0f - 0.30f * s / 0.75f));
+				float armP = -(1.57f + beta + phi);
+				set(m.rightArm, armP, 0.0f, 0.22f + 0.12f * s, f);
+				set(m.leftArm, armP, 0.0f, -0.22f - 0.12f * s, f);
+				set(m.body, 0.0f, 0.0f, 0.0f, f);
+				set(m.rightLeg, 0.0f, 0.0f, 0.03f, f);
+				set(m.leftLeg, 0.0f, 0.0f, -0.03f, f);
+				set(m.head, -1.2f - 0.1f * s, 0.0f, 0.0f, f);
+			}
 			default -> {
-				// Раздумье: рука у подбородка, голова чуть наклонена
-				set(m.rightArm, -2.05f, -0.55f, 0.0f, f);
-				m.head.pitch += 0.15f * f;
-				m.head.yaw += 0.25f * (float) Math.sin(t * 1.2f) * f;
+				// Танец Пенивайза: рваный, как покадровая анимация: кадры держатся по 0.1 с
+				float q = (float) Math.floor(t * 10.0f) / 10.0f;
+				float w = q * tau * 1.1f;
+				float s = (float) Math.sin(w);
+				float c = (float) Math.cos(w);
+				float w2 = q * tau * 2.2f;
+				set(m.body, 0.08f, 0.5f * s, 0.12f * s, f);
+				set(m.rightArm, -2.6f + 0.5f * (float) Math.sin(w2), 0.0f, 0.5f + 0.4f * c, f);
+				set(m.leftArm, 0.4f + 0.6f * (float) Math.sin(w2 + 3.14f), 0.0f, -0.45f - 0.2f * s, f);
+				set(m.rightLeg, -0.9f * Math.max(0.0f, s), 0.0f, 0.15f, f);
+				set(m.leftLeg, -0.9f * Math.max(0.0f, -s), 0.0f, -0.15f, f);
+				set(m.head, 0.15f, 0.4f * c, 0.35f * (float) Math.sin(w2), f);
 			}
 		}
 

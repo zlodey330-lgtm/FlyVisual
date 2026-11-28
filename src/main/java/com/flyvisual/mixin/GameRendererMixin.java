@@ -31,26 +31,13 @@ public class GameRendererMixin {
 		}
 	}
 
-	/** Totem Animation: полностью скрываем анимацию тотема, если так выбрано. */
+	/** Totem Animation: функция включена: анимация тотема не показывается. */
 	@Inject(method = "showFloatingItem", at = @At("HEAD"), cancellable = true)
 	private void flyvisual$hideTotem(ItemStack stack, CallbackInfo ci) {
 		TotemAnimationModule totem = ModuleManager.totem();
-		if (totem != null && totem.isEnabled() && totem.shouldHide()) {
+		if (totem != null && totem.isEnabled()) {
 			ci.cancel();
 		}
-	}
-
-	/** Totem Animation: размер предмета в анимации (в ванили 50 + 175 * sin). Меняем обе константы. */
-	@ModifyConstant(method = "renderFloatingItem", constant = @Constant(floatValue = 50.0F))
-	private float flyvisual$totemBase(float original) {
-		TotemAnimationModule totem = ModuleManager.totem();
-		return totem != null && totem.isEnabled() ? original * totem.getSize() : original;
-	}
-
-	@ModifyConstant(method = "renderFloatingItem", constant = @Constant(floatValue = 175.0F))
-	private float flyvisual$totemPeak(float original) {
-		TotemAnimationModule totem = ModuleManager.totem();
-		return totem != null && totem.isEnabled() ? original * totem.getSize() : original;
 	}
 
 	/** Zoom: меняем поле зрения (только основное, не руку). */

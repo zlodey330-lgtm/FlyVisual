@@ -22,7 +22,14 @@ public class HitColorModule extends Module {
 	private final DoubleSetting hue = addSetting("Color (hue)", 0.0, 0.0, 355.0, 5.0);
 	private final DoubleSetting strength = addSetting("Strength", 70.0, 20.0, 100.0, 5.0);
 
+	private final DoubleSetting showArmor = addToggle("Show on armor", true);
+
 	private int appliedAbgr = VANILLA_ABGR;
+
+	/** Красить ли броню противника вспышкой удара (в ваниле броня вспышку не получает). */
+	public boolean showOnArmor() {
+		return showArmor.getBool();
+	}
 
 	public HitColorModule() {
 		super("Hitcolor", "Custom color of the hit flash");

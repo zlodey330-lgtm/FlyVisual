@@ -117,7 +117,19 @@ public class EmoteScreen extends Screen {
 		int tc = UiShapes.mulA(UiShapes.lerp(0xFFC4C8CE, 0xFFFFFFFF, hv), a);
 		if (((tc >>> 24) & 0xFF) >= 12) {
 			ctx.drawText(textRenderer, String.valueOf(i + 1), x + 8, y + 9, num, true);
-			ctx.drawText(textRenderer, EmoteModule.NAMES[i], x + 20, y + 9, tc, true);
+			String nm = EmoteModule.NAMES[i];
+			int avail = BTN_W - 26;
+			int nw = textRenderer.getWidth(nm);
+			if (nw > avail) {
+				float k = (float) avail / nw;
+				ctx.getMatrices().push();
+				ctx.getMatrices().translate(x + 20, y + 9 + (1.0f - k) * 4.0f, 0.0f);
+				ctx.getMatrices().scale(k, k, 1.0f);
+				ctx.drawText(textRenderer, nm, 0, 0, tc, true);
+				ctx.getMatrices().pop();
+			} else {
+				ctx.drawText(textRenderer, nm, x + 20, y + 9, tc, true);
+			}
 		}
 	}
 

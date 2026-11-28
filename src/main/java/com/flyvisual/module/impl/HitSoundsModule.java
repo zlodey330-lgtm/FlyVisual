@@ -17,15 +17,14 @@ import net.minecraft.util.Identifier;
  * Звук при ударе по цели. Слышишь только ты: звук играет на твоём клиенте, другим игрокам и серверу не отправляется.
  */
 public class HitSoundsModule extends Module {
-	private static final String[] NAMES = {
-			"Опыт", "Колокольчик", "Динь", "Хрусталь", "Ксилофон", "Пиксель", "Попадание стрелы", "Уровень", "Щелчок", "Подбор"
-	};
-	private static final String[] IDS = {
-			"entity.experience_orb.pickup", "block.note_block.bell", "block.note_block.pling", "block.amethyst_block.chime",
-			"block.note_block.xylophone", "block.note_block.bit", "entity.arrow.hit_player", "entity.player.levelup",
-			"ui.button.click", "entity.item.pickup"
-	};
+	private static final String[] NAMES = {"Кристалл", "Капля", "Маримба", "Стекло", "Глухой удар", "Колокол", "Пульс"};
+	/** Собственные звуки мода (assets/flyvisual/sounds): у каждого по 3 варианта, игра выбирает случайный. */
+	private static final String[] IDS = {"hit.crystal", "hit.drop", "hit.marimba", "hit.glass", "hit.thud", "hit.bell", "hit.pulse"};
 	private static final SoundEvent[] EVENTS = new SoundEvent[IDS.length];
+
+	private net.minecraft.client.sound.SoundInstance last;
+	private long lastNanos;
+	private final java.util.Random random = new java.util.Random();
 
 	private final DoubleSetting sound = addChoice("Hit sound", 0, NAMES);
 	private final DoubleSetting critSound = addChoice("Crit sound", 0, withSame());
@@ -52,7 +51,7 @@ public class HitSoundsModule extends Module {
 	private static SoundEvent event(int index) {
 		if (index < 0 || index >= IDS.length) return null;
 		if (EVENTS[index] == null) {
-			EVENTS[index] = SoundEvent.of(new Identifier(IDS[index]));
+			EVENTS[index] = SoundEvent.of(new Identifier("flyvisual", IDS[index]));
 		}
 		return EVENTS[index];
 	}
@@ -76,8 +75,15 @@ public class HitSoundsModule extends Module {
 		}
 		SoundEvent ev = event(index);
 		if (ev == null) return;
+		// Не даём звукам накладываться: пропускаем слишком частые и обрываем предыдущий
+		long now = System.nanoTime();
+		if (now - lastNanos < 45_000_000L) return;
+		lastNanos = now;
 		try {
-			mc.getSoundManager().play(PositionedSoundInstance.master(ev, pitch.getFloat() / 100.0f, volume.getFloat() / 100.0f));
+			if (last != null) mc.getSoundManager().stop(last);
+			float p = pitch.getFloat() / 100.0f * (0.96f + random.nextFloat() * 0.08f);
+			last = PositionedSoundInstance.master(ev, p, volume.getFloat() / 100.0f);
+			mc.getSoundManager().play(last);
 		} catch (Throwable ignored) {
 		}
 	}

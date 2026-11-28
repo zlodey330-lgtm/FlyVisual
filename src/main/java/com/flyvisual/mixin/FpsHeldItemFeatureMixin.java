@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class FpsHeldItemFeatureMixin {
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void fpsboost$farItems(CallbackInfo ci) {
-		if (FpsHooks.farNow) {
+		if (FpsHooks.farNow || FpsHooks.hideItemsNow) {
 			ci.cancel();
 		}
 	}

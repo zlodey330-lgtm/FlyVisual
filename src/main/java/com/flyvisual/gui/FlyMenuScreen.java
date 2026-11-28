@@ -31,12 +31,12 @@ import java.util.Map;
  * Меню плавно открывается и закрывается, переключатели плавно двигаются.
  */
 public class FlyMenuScreen extends Screen {
-	private static final int MAX_W = 500;
+	private static final int MAX_W = 540;
 	private static final int MAX_H = 276;
 	private static final int HEAD = 28;
-	private static final int FOOT = 30;
+	private static final int FOOT = 38;
 	private static final int PAD = 8;
-	private static final int PANE_W = 164;
+	private static final int PANE_W = 178;
 	private static final int COLS = 3;
 	private static final int TILE_H = 34;
 	private static final int GAP = 6;
@@ -304,7 +304,7 @@ public class FlyMenuScreen extends Screen {
 			descMod = selected;
 			String d = Lang.description(selected.getName(), selected.getDescription());
 			descCache = textRenderer.wrapLines(Text.literal(d), PANE_W - 16);
-			descLines = Math.max(1, Math.min(5, descCache.size()));
+			descLines = Math.max(1, Math.min(6, descCache.size()));
 		}
 		return descLines;
 	}
@@ -781,7 +781,7 @@ public class FlyMenuScreen extends Screen {
 		if (tw != tileTitleW) {
 			tileTitleW = tw;
 			for (int i = 0; i < mods.size(); i++) {
-				tileTitle[i] = textRenderer.trimToWidth(Lang.module(mods.get(i).getName()), tw - 14);
+				tileTitle[i] = fit(Lang.module(mods.get(i).getName()), tw - 16);
 			}
 		}
 		boolean searching = !query.isBlank();
@@ -843,7 +843,7 @@ public class FlyMenuScreen extends Screen {
 			pill(ctx, tx + 8, y + 19, 26, 12, en);
 
 			if (hover) {
-				hoverDesc = Lang.description(m.getName(), m.getDescription());
+				hoverDesc = Lang.module(m.getName()) + ": " + Lang.description(m.getName(), m.getDescription());
 			}
 			extra = 1.0f;
 		}
@@ -890,10 +890,10 @@ public class FlyMenuScreen extends Screen {
 
 		extra = paneAlpha;
 
-		text(ctx, textRenderer.trimToWidth(Lang.module(selected.getName()), PANE_W - 16), px1 + 8, gy1 + 8, MenuStyles.accent());
+		text(ctx, fit(Lang.module(selected.getName()), PANE_W - 16), px1 + 8, gy1 + 8, MenuStyles.accent());
 
 		List<OrderedText> lines = descLines();
-		for (int i = 0; i < Math.min(5, lines.size()); i++) {
+		for (int i = 0; i < Math.min(6, lines.size()); i++) {
 			textOrdered(ctx, lines.get(i), px1 + 8, gy1 + 22 + i * 10, MenuStyles.textDim());
 		}
 		rect(ctx, px1 + 8, settingsTop() - 4, px2 - 8, settingsTop() - 3, MenuStyles.line());
@@ -948,7 +948,14 @@ public class FlyMenuScreen extends Screen {
 				text(ctx, bl, bx1 + (bw - textRenderer.getWidth(bl)) / 2, ry + 8, 0xFFFFFFFF);
 			} else if (s.isToggle()) {
 				float on = an(ss, 0, s.getBool() ? 1.0f : 0.0f, dt, 16.0f);
-				text(ctx, fit(label, px2 - px1 - 16 - 26 - 8), px1 + 8, ry + 8, MenuStyles.text());
+				int labW = px2 - px1 - 16 - 26 - 8;
+				if (textRenderer.getWidth(label) <= labW) {
+					text(ctx, label, px1 + 8, ry + 8, MenuStyles.text());
+				} else {
+					String[] two = twoLines(label, labW);
+					text(ctx, two[0], px1 + 8, ry + 3, MenuStyles.text());
+					text(ctx, two[1], px1 + 8, ry + 13, MenuStyles.text());
+				}
 
 				pill(ctx, px2 - 8 - 26, ry + 6, 26, 12, on);
 			} else {
@@ -1169,15 +1176,32 @@ public class FlyMenuScreen extends Screen {
 
 	private String footSrc;
 	private int footMax;
-	private String footOut;
+	private String[] footOut;
 
-	/** fit с запоминанием последнего результата: подсказка внизу почти не меняется. */
-	private String footFit(String s, int max) {
+	/** Режет строку на одну или две строки по ширине: перенос по пробелу, хвост с «…». */
+	private String[] twoLines(String s, int max) {
+		if (textRenderer.getWidth(s) <= max) return new String[] {s, ""};
+		String head = textRenderer.trimToWidth(s, max);
+		int sp = head.lastIndexOf(' ');
+		if (sp < head.length() / 3) sp = head.length();
+		String first = head.substring(0, sp).trim();
+		String rest = s.substring(Math.min(s.length(), sp)).trim();
+		return new String[] {first, fit(rest, max)};
+	}
+
+	private String[] footFit(String s, int max) {
 		if (s.equals(footSrc) && max == footMax) return footOut;
 		footSrc = s;
 		footMax = max;
-		footOut = fit(s, max);
+		footOut = twoLines(s, max);
 		return footOut;
+	}
+
+	private void footText(DrawContext ctx, String s, int max, int x, int y, int color) {
+		String[] l = footFit(s, max);
+		boolean two = !l[1].isEmpty();
+		text(ctx, l[0], x, two ? y - 1 : y + 6, color);
+		if (two) text(ctx, l[1], x, y + 9, color);
 	}
 
 	private void drawFooter(DrawContext ctx, String hoverDesc, int mouseX, int mouseY, float dt) {
@@ -1190,19 +1214,19 @@ public class FlyMenuScreen extends Screen {
 		int fy = bottom() - FOOT + 2;
 		int chip = chipAt(mouseX, mouseY);
 		if (pickerOpen && inTintRow(mouseX, mouseY)) {
-			text(ctx, footFit("Красит все стили меню (Blood, Sakura, Abyss…) в выбранный цвет. Выключено: у стилей свои цвета",
-					right() - left() - 2 * PAD), left() + PAD, fy, MenuStyles.text());
+			footText(ctx, "Красит все стили меню (Blood, Sakura, Abyss…) в выбранный цвет. Выключено: у стилей свои цвета",
+					right() - left() - 2 * PAD, left() + PAD, fy, MenuStyles.text());
 		} else if (chip >= 0) {
-			text(ctx, footFit(MenuStyles.DESCRIPTIONS[chip], right() - left() - 2 * PAD), left() + PAD, fy, MenuStyles.text());
+			footText(ctx, MenuStyles.DESCRIPTIONS[chip], right() - left() - 2 * PAD, left() + PAD, fy, MenuStyles.text());
 		} else if (hoverDesc != null) {
-			text(ctx, footFit(hoverDesc, right() - left() - 2 * PAD), left() + PAD, fy, MenuStyles.text());
+			footText(ctx, hoverDesc, right() - left() - 2 * PAD, left() + PAD, fy, MenuStyles.text());
 		} else if (selected != null && !selected.isEnabled() && !selected.getSettings().isEmpty()
 				&& !(selected instanceof MacroModule)) {
-			text(ctx, footFit("Включи функцию «" + Lang.module(selected.getName()) + "», чтобы менять её настройки",
-					right() - left() - 2 * PAD), left() + PAD, fy, 0xFFFF6B6B);
+			footText(ctx, "Включи функцию «" + Lang.module(selected.getName()) + "», чтобы менять её настройки",
+					right() - left() - 2 * PAD, left() + PAD, fy, 0xFFFF6B6B);
 		} else {
-			text(ctx, footFit("ЛКМ: вкл/выкл  |  ПКМ: настройки  |  Колесо: прокрутка  |  Right Shift: закрыть",
-					right() - left() - 2 * PAD), left() + PAD, fy, MenuStyles.textDim());
+			footText(ctx, "ЛКМ: вкл/выкл  |  ПКМ: настройки  |  Колесо: прокрутка  |  Right Shift: закрыть",
+					right() - left() - 2 * PAD, left() + PAD, fy, MenuStyles.textDim());
 		}
 		drawStyleBar(ctx, mouseX, mouseY, dt);
 	}

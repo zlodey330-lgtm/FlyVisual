@@ -17,7 +17,11 @@ public class FpsLivingRendererMixin {
 			at = @At("HEAD"))
 	private void fpsboost$farStart(LivingEntity entity, float yaw, float tickDelta, MatrixStack matrices,
 								   VertexConsumerProvider consumers, int light, CallbackInfo ci) {
+		FpsHooks.hurtNow = entity.hurtTime > 0 || entity.deathTime > 0;
 		FpsHooks.farNow = FpsHooks.isFar(entity);
+		com.flyvisual.module.impl.EmoteModule emote = com.flyvisual.module.ModuleManager.emotes();
+		FpsHooks.hideItemsNow = emote != null && emote.hidesItems()
+				&& entity == net.minecraft.client.MinecraftClient.getInstance().player;
 	}
 
 	@Inject(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
@@ -25,5 +29,7 @@ public class FpsLivingRendererMixin {
 	private void fpsboost$farEnd(LivingEntity entity, float yaw, float tickDelta, MatrixStack matrices,
 								 VertexConsumerProvider consumers, int light, CallbackInfo ci) {
 		FpsHooks.farNow = false;
+		FpsHooks.hurtNow = false;
+		FpsHooks.hideItemsNow = false;
 	}
 }

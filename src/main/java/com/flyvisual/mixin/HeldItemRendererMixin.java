@@ -40,6 +40,13 @@ public class HeldItemRendererMixin {
 		matrices.scale(scale, scale, scale);
 	}
 
+	/** Emotes: во время эмоции предметы в руках от первого лица тоже скрыты. */
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "renderFirstPersonItem", at = @At("HEAD"), argsOnly = true)
+	private ItemStack flyvisual$emoteNoItem(ItemStack item) {
+		com.flyvisual.module.impl.EmoteModule emotes = ModuleManager.emotes();
+		return emotes != null && emotes.hidesItems() ? ItemStack.EMPTY : item;
+	}
+
 	@Inject(method = "renderFirstPersonItem", at = @At("RETURN"))
 	private void flyvisual$handEnd(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
 								   float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,

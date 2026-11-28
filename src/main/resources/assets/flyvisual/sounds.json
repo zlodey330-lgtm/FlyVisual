@@ -1,0 +1,114 @@
+{
+  "hit.crystal": {
+    "sounds": [
+      {
+        "name": "flyvisual:hit/crystal1",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/crystal2",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/crystal3",
+        "stream": false
+      }
+    ]
+  },
+  "hit.drop": {
+    "sounds": [
+      {
+        "name": "flyvisual:hit/drop1",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/drop2",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/drop3",
+        "stream": false
+      }
+    ]
+  },
+  "hit.marimba": {
+    "sounds": [
+      {
+        "name": "flyvisual:hit/marimba1",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/marimba2",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/marimba3",
+        "stream": false
+      }
+    ]
+  },
+  "hit.glass": {
+    "sounds": [
+      {
+        "name": "flyvisual:hit/glass1",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/glass2",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/glass3",
+        "stream": false
+      }
+    ]
+  },
+  "hit.thud": {
+    "sounds": [
+      {
+        "name": "flyvisual:hit/thud1",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/thud2",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/thud3",
+        "stream": false
+      }
+    ]
+  },
+  "hit.bell": {
+    "sounds": [
+      {
+        "name": "flyvisual:hit/bell1",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/bell2",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/bell3",
+        "stream": false
+      }
+    ]
+  },
+  "hit.pulse": {
+    "sounds": [
+      {
+        "name": "flyvisual:hit/pulse1",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/pulse2",
+        "stream": false
+      },
+      {
+        "name": "flyvisual:hit/pulse3",
+        "stream": false
+      }
+    ]
+  }
+}

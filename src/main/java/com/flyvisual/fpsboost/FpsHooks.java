@@ -11,6 +11,12 @@ public final class FpsHooks {
 	/** true, пока рисуется далёкий моб: броня, предметы в руках и ник пропускаются. */
 	public static boolean farNow;
 
+	/** true, пока рисуется твой игрок во время эмоции: предметы в руках не показываются. */
+	public static boolean hideItemsNow;
+
+	/** true, пока рисуется существо, которое сейчас получает урон (для цвета удара на броне). */
+	public static boolean hurtNow;
+
 	private FpsHooks() {
 	}
 

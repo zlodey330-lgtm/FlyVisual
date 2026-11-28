@@ -22,6 +22,8 @@
     "DeathScreenMixin",
     "EntityRenderDispatcherMixin",
     "PlayerEntityModelMixin",
+    "EmoteRenderMixin",
+    "ArmorHitColorMixin",
 		"BipedEntityModelMixin",
 		"MouseLatencyMixin",
 		"WorldRendererMixin",
