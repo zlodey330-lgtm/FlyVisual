@@ -18,8 +18,24 @@ public final class BeamScene {
 	}
 
 	private static float rnd(int i, int k) {
-		float v = (float) Math.sin(i * 12.9898 + k * 78.233) * 43758.5453f;
-		return v - (float) Math.floor(v);
+		return Rnd.get(i, k);
+	}
+
+	/** Сглаженное время кадра: если игра тормозит, часть эффектов упрощается. */
+	private static float frameMs = 8.0f;
+	private static long lastFrame;
+
+	private static int quality() {
+		return frameMs > 28.0f ? 4 : (frameMs > 18.0f ? 8 : 12);
+	}
+
+	private static void trackFrame() {
+		long now = System.nanoTime();
+		if (lastFrame != 0L) {
+			float ms = (now - lastFrame) / 1.0e6f;
+			if (ms < 250.0f) frameMs += (ms - frameMs) * 0.05f;
+		}
+		lastFrame = now;
 	}
 
 	private static float clamp01(float x) {
@@ -32,10 +48,12 @@ public final class BeamScene {
 	}
 
 	public static void draw(DrawContext ctx, int w, int h, float t, int mx, int my) {
+		trackFrame();
 		float k = h / 540.0f;
 		float px = (mx - w * 0.5f) / w;
 		float py = (my - h * 0.5f) / h;
 
+		FX.setTint(TitleTheme.matrix());
 		FX.begin(ctx.getMatrices());
 		try {
 			// Основа: тёмный градиент
@@ -70,8 +88,12 @@ public final class BeamScene {
 			float flicker = 0.85f + 0.15f * (float) Math.sin(t * 2.1f);
 			FX.star(sx, sy, h * 0.085f * flicker, col(0.75f, 0xFFFFFF));
 
+			// Объёмная 3D-сцена: парящие кристаллы в перспективе
+			Crystals3D.draw(FX, w, h, t, px, py, quality());
+
 			// Звёзды: мерцают и смещаются за мышкой
-			for (int i = 0; i < 130; i++) {
+			int stars = quality() >= 12 ? 130 : 70;
+			for (int i = 0; i < stars; i++) {
 				float depth = 0.3f + rnd(i, 3) * 0.9f;
 				float x = rnd(i, 1) * w - px * 16.0f * k * depth;
 				float y = rnd(i, 2) * h * 0.92f - py * 10.0f * k * depth;
@@ -83,7 +105,8 @@ public final class BeamScene {
 
 			// Пылинки в воздухе: внутри луча ярче
 			float beamSlope = dx1 / dy1;
-			for (int i = 0; i < 110; i++) {
+			int dust = quality() >= 12 ? 110 : 55;
+			for (int i = 0; i < dust; i++) {
 				float sp = 3.0f + rnd(i, 13) * 9.0f;
 				float x = (rnd(i, 11) * w + t * sp * 0.6f * k) % w;
 				float y = rnd(i, 12) * h - t * sp * 0.45f * k;

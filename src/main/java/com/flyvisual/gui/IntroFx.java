@@ -66,8 +66,7 @@ public final class IntroFx {
 	}
 
 	private static float rnd(int i, int k) {
-		float v = (float) Math.sin(i * 12.9898 + k * 78.233) * 43758.5453f;
-		return v - (float) Math.floor(v);
+		return Rnd.get(i, k);
 	}
 
 	/**
@@ -87,6 +86,7 @@ public final class IntroFx {
 		float boom = fired ? smooth(0.0f, BOOM - 0.02f, c) : 0.0f;
 		float fadeAll = 1.0f - smooth(0.0f, 0.35f, after);
 
+		fx.setTint(TitleTheme.matrix());
 		fx.begin(m);
 		try {
 			// Чёрная завеса: прячет экран под анимацией, после вспышки тает

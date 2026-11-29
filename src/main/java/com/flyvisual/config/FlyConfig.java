@@ -45,6 +45,13 @@ public class FlyConfig {
 	/** Красить все стили меню в выбранный акцентный цвет (false = у каждого стиля свои цвета). */
 	public boolean menuTint = false;
 
+	/** Цвет оформления главного меню и экранов вне мира (0 = исходный фиолетовый). */
+	public int titleColor = 0;
+
+	/** Сохранённые аккаунты (ники) для переключения в главном меню. */
+	public java.util.List<String> accounts = new java.util.ArrayList<>();
+	public String activeAccount = "";
+
 	/** Последний выбранный в меню модуль и прокрутка списка: меню открывается там, где ты закончил. */
 	public String lastModule = "";
 	public int lastScroll = 0;

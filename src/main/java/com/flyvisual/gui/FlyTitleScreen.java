@@ -55,12 +55,12 @@ public class FlyTitleScreen extends Screen {
 
 	// Кнопки: 0 настройки, 1 одиночная, 2 сетевая, 3 выход (в «виртуальных» единицах, центр в середине экрана),
 	// 4 повтор анимации (у нижнего угла экрана)
-	private static final int COUNT = 5;
+	private static final int COUNT = 6;
 	private static final float[] BX = {-72.0f, 0.0f, 72.0f, 0.0f};
 	private static final float[] BY = {32.0f, 32.0f, 32.0f, 108.0f};
-	private static final float[] BASE_R = {21.0f, 21.0f, 21.0f, 11.0f, 11.0f};
-	private static final float[] GROW = {7.0f, 7.0f, 7.0f, 3.0f, 3.0f};
-	private static final String[] LABELS = {"Настройки", "Одиночная игра", "Сетевая игра", "Выход", "Повторить анимацию"};
+	private static final float[] BASE_R = {21.0f, 21.0f, 21.0f, 11.0f, 11.0f, 11.0f};
+	private static final float[] GROW = {7.0f, 7.0f, 7.0f, 3.0f, 3.0f, 3.0f};
+	private static final String[] LABELS = {"Настройки", "Одиночная игра", "Сетевая игра", "Выход", "Повторить анимацию", "Цвет оформления"};
 
 	// Повтор анимации по кнопке: та же анимация, что показывается вместо заставки Mojang
 	private static final float REPLAY_TRIGGER = 2.5f;
@@ -72,7 +72,7 @@ public class FlyTitleScreen extends Screen {
 	private final IntroFx introFx = new IntroFx();
 	private final float[] hover = new float[COUNT];
 	private final float[] focusAnim = {0.0f, 1.0f, 0.0f};
-	private final float[] ripple = {-1.0f, -1.0f, -1.0f, -1.0f, -1.0f};
+	private final float[] ripple = {-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f};
 	private int focusMain = 1;
 	private int hoveredIdx = -1;
 
@@ -84,13 +84,19 @@ public class FlyTitleScreen extends Screen {
 	private long introStart = -1L;
 
 	// Тексты создаём один раз, а не каждый кадр
-	private final Text welcome = Text.literal("Добро пожаловать в ").setStyle(UI)
-			.append(Text.literal(NAME).setStyle(UI.withColor(0xC9B6FF)));
+	private Text welcome;
+	private int welcomeKey = -1;
+	private float chipW;
+	private float chipHover;
+	private boolean pickerOpen;
+	private int dragKind;
+	private float pickH = 0.74f;
+	private float pickS = 0.58f;
 	private final Text subtitle = Text.literal("Во что сегодня играем?").setStyle(UI);
 	private final Text[] labels = new Text[COUNT];
-	private final String userName;
-	private final Text nameText;
-	private final Text initialText;
+	private String userName;
+	private Text nameText;
+	private Text initialText;
 	private Text clockTime = Text.empty();
 	private Text clockDate = Text.empty();
 	private int clockMinute = -1;
@@ -102,11 +108,26 @@ public class FlyTitleScreen extends Screen {
 		for (int i = 0; i < COUNT; i++) {
 			labels[i] = Text.literal(LABELS[i]).setStyle(UI);
 		}
+		try {
+			AccountStore.restore();
+		} catch (Throwable t) {
+			LOGGER.warn("FlyVisual: не удалось восстановить аккаунт", t);
+		}
+		refreshName();
+	}
+
+	/** Ник в плашке берётся из текущей сессии (после смены аккаунта обновляется). */
+	private void refreshName() {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		String name = mc.getSession() != null ? mc.getSession().getUsername() : "";
 		this.userName = (name == null || name.isEmpty()) ? "Player" : name;
 		this.nameText = Text.literal(userName).setStyle(UI);
 		this.initialText = Text.literal(userName.substring(0, 1).toUpperCase(Locale.ROOT)).setStyle(UI);
+	}
+
+	@Override
+	protected void init() {
+		refreshName();
 	}
 
 	@Override
@@ -135,6 +156,10 @@ public class FlyTitleScreen extends Screen {
 
 	private float cornerY() {
 		return height - 26.0f;
+	}
+
+	private float paletteX() {
+		return cornerX() - 30.0f;
 	}
 
 	private static float ease(float x) {
@@ -180,6 +205,9 @@ public class FlyTitleScreen extends Screen {
 			float dx = mouseX - cornerX();
 			float dy = mouseY - cornerY();
 			if (dx * dx + dy * dy <= 15.0f * 15.0f) return 4;
+			float ex = mouseX - paletteX();
+			if (ex * ex + dy * dy <= 15.0f * 15.0f) return 5;
+			if (mouseX >= 14 && mouseX <= 14 + chipW && mouseY >= 12 && mouseY <= 34 && chipW > 0) return 6;
 		}
 		float vx = (mouseX - ox) / s;
 		float vy = (mouseY - oy) / s;
@@ -221,6 +249,13 @@ public class FlyTitleScreen extends Screen {
 			}
 		}
 		menuT = computeMenuT(now);
+		fx.setTint(TitleTheme.matrix());
+		int themeColor = TitleTheme.color();
+		if (welcomeKey != themeColor || welcome == null) {
+			welcomeKey = themeColor;
+			welcome = Text.literal("Добро пожаловать в ").setStyle(UI)
+					.append(Text.literal(NAME).setStyle(UI.withColor(TitleTheme.map(0xC9B6FF) & 0xFFFFFF)));
+		}
 
 		// Фон (в начале интро он закрыт чёрным, поэтому не рисуем)
 		if (!intro || ti > INTRO_FLASH - 0.5f) {
@@ -241,6 +276,7 @@ public class FlyTitleScreen extends Screen {
 		for (int i = 0; i < 3; i++) {
 			focusAnim[i] += ((i == focusMain ? 1.0f : 0.0f) - focusAnim[i]) * k;
 		}
+		chipHover += ((hoveredIdx == 6 ? 1.0f : 0.0f) - chipHover) * k;
 		for (int i = 0; i < COUNT; i++) {
 			hover[i] += ((i == hoveredIdx ? 1.0f : 0.0f) - hover[i]) * k;
 			if (ripple[i] >= 0.0f) {
@@ -252,6 +288,7 @@ public class FlyTitleScreen extends Screen {
 		MatrixStack m = ctx.getMatrices();
 		drawShapes(m, s, ox, oy);
 		drawTexts(ctx, s, ox, oy);
+		if (pickerOpen && !intro) drawPicker(ctx);
 		if (intro) {
 			drawIntroShapes(m, ti);
 			drawIntroText(ctx, ti);
@@ -279,7 +316,10 @@ public class FlyTitleScreen extends Screen {
 					drawButton(i, pass);
 				}
 				m.pop();
-				if (!intro) drawButton(4, pass);
+				if (!intro) {
+					drawButton(4, pass);
+					drawButton(5, pass);
+				}
 				if (pass == 1) drawNameChip();
 			}
 		} finally {
@@ -288,7 +328,7 @@ public class FlyTitleScreen extends Screen {
 	}
 
 	private void drawButton(int i, int pass) {
-		float a = i == 4 ? appear(0.9f) : appear(0.25f + i * 0.08f);
+		float a = i >= 4 ? appear(0.9f + (i - 4) * 0.1f) : appear(0.25f + i * 0.08f);
 		if (a <= 0.01f) return;
 		boolean main = i < 3;
 		float f = main ? focusAnim[i] : 0.0f;
@@ -301,7 +341,7 @@ public class FlyTitleScreen extends Screen {
 			cx = BX[i];
 			cy = BY[i] + (1.0f - a) * 10.0f;
 		} else {
-			cx = cornerX();
+			cx = i == 5 ? paletteX() : cornerX();
 			cy = cornerY() + (1.0f - a) * 8.0f;
 		}
 		float breathe = 0.5f + 0.5f * (float) Math.sin(time * 1.5f + i * 1.3f);
@@ -348,13 +388,22 @@ public class FlyTitleScreen extends Screen {
 		float y = 12.0f;
 		float hgt = 22.0f;
 		float r = hgt / 2.0f;
-		float w = hgt + 4.0f + textRenderer.getWidth(nameText) + 12.0f;
-		int c = col(a * 0.34f, 0x1A1233);
+		float w = hgt + 4.0f + textRenderer.getWidth(nameText) + 26.0f;
+		chipW = w;
+		int c = col(a * (0.34f + 0.22f * chipHover), 0x1A1233);
 		fx.rect(x + r, y, x + w - r, y + hgt, c);
 		fx.fan(x + r, y + r, r, r, HALF_PI, 3.0f * HALF_PI, c, c);
 		fx.fan(x + w - r, y + r, r, r, -HALF_PI, HALF_PI, c, c);
 		fx.fan(x + r, y + r, r - 2.5f, r - 2.5f, 0.0f, TWO_PI, col(a, 0xB48CFF), col(a, 0x7A4DFF));
 		fx.ring(x + r, y + r, r - 2.5f, r - 1.7f, col(a * 0.5f, 0xFFFFFF));
+		// стрелочка: намёк, что ник можно нажать
+		float ax = x + w - 12.0f;
+		float ay = y + r;
+		int ac = col(a * (0.45f + 0.5f * chipHover), 0xEFE8FF);
+		fx.tri(ax - 3.2f, ay - 1.6f, ac, ax + 3.2f, ay - 1.6f, ac, ax, ay + 2.2f, ac);
+		if (chipHover > 0.02f) {
+			fx.ring(x + r, y + r, r + 0.4f, r + 1.2f, col(a * 0.5f * chipHover, 0xC9B3FF));
+		}
 	}
 
 	// ------------------------------------------------------------------ значки
@@ -382,6 +431,14 @@ public class FlyTitleScreen extends Screen {
 				// Кнопка питания
 				fx.arc(cx, cy, 5.6f * u, 7.6f * u, -HALF_PI + 0.7f, -HALF_PI + TWO_PI - 0.7f, c, c);
 				fx.rect(cx - 1.0f * u, cy - 9.5f * u, cx + 1.0f * u, cy - 0.5f * u, c);
+			}
+			case 5 -> {
+				// Палитра: круг с цветными точками
+				fx.ring(cx, cy, 6.4f * u, 8.2f * u, c);
+				fx.disc(cx - 3.2f * u, cy - 2.6f * u, 1.7f * u, c);
+				fx.disc(cx + 3.0f * u, cy - 2.8f * u, 1.7f * u, c);
+				fx.disc(cx + 3.6f * u, cy + 2.4f * u, 1.7f * u, c);
+				fx.disc(cx - 2.4f * u, cy + 3.4f * u, 1.7f * u, c);
 			}
 			default -> {
 				// Круговая стрелка: повторить
@@ -430,7 +487,7 @@ public class FlyTitleScreen extends Screen {
 			m.push();
 			m.translate(0.0f, -21.0f + rise, 0.0f);
 			m.scale(0.9f, 0.9f, 1.0f);
-			ctx.drawText(textRenderer, subtitle, -sw / 2, 0, (subAlpha << 24) | 0xCFC6EE, false);
+			ctx.drawText(textRenderer, subtitle, -sw / 2, 0, (subAlpha << 24) | (TitleTheme.map(0xCFC6EE) & 0xFFFFFF), false);
 			m.pop();
 		}
 
@@ -444,7 +501,7 @@ public class FlyTitleScreen extends Screen {
 			m.push();
 			m.translate(BX[i], BY[i] + r + 7.0f + (1.0f - vis) * 3.0f, 0.0f);
 			m.scale(0.9f, 0.9f, 1.0f);
-			ctx.drawText(textRenderer, labels[i], -lw / 2, 0, (la << 24) | LAV, false);
+			ctx.drawText(textRenderer, labels[i], -lw / 2, 0, (la << 24) | (TitleTheme.map(LAV) & 0xFFFFFF), false);
 			m.pop();
 		}
 		m.pop();
@@ -459,7 +516,7 @@ public class FlyTitleScreen extends Screen {
 			m.scale(0.9f, 0.9f, 1.0f);
 			ctx.drawText(textRenderer, initialText, -iw / 2, -4, (cAlpha << 24) | 0xFFFFFF, false);
 			m.pop();
-			ctx.drawText(textRenderer, nameText, 40, 19, (cAlpha << 24) | LAV, false);
+			ctx.drawText(textRenderer, nameText, 40, 19, (cAlpha << 24) | (TitleTheme.map(LAV) & 0xFFFFFF), false);
 		}
 
 		// Время и дата справа вверху
@@ -477,7 +534,7 @@ public class FlyTitleScreen extends Screen {
 			m.push();
 			m.translate(width - 14.0f, 27.0f, 0.0f);
 			m.scale(0.9f, 0.9f, 1.0f);
-			ctx.drawText(textRenderer, clockDate, -dw, 0, (((int) (kAlpha * 0.7f)) << 24) | 0xCFC6EE, false);
+			ctx.drawText(textRenderer, clockDate, -dw, 0, (((int) (kAlpha * 0.7f)) << 24) | (TitleTheme.map(0xCFC6EE) & 0xFFFFFF), false);
 			m.pop();
 		}
 
@@ -494,12 +551,22 @@ public class FlyTitleScreen extends Screen {
 			ctx.drawText(textRenderer, footer, 14, height - 18, (fAlpha << 24) | 0xFFFFFF, false);
 		}
 
+		// Подпись у кнопки выбора цвета
+		if (!intro && hover[5] > 0.05f && !pickerOpen) {
+			int pa = (int) (255.0f * hover[5] * 0.92f);
+			if (pa >= 8) {
+				int pw = textRenderer.getWidth(labels[5]);
+				ctx.drawText(textRenderer, labels[5], (int) (paletteX() - 20.0f - pw), (int) cornerY() - 4,
+						(pa << 24) | (TitleTheme.map(LAV) & 0xFFFFFF), false);
+			}
+		}
+
 		// Подпись у кнопки повтора
 		if (!intro && hover[4] > 0.05f) {
 			int ra = (int) (255.0f * hover[4] * 0.92f);
 			if (ra >= 8) {
 				int rw = textRenderer.getWidth(labels[4]);
-				ctx.drawText(textRenderer, labels[4], (int) (cornerX() - 20.0f - rw), (int) cornerY() - 4, (ra << 24) | LAV, false);
+				ctx.drawText(textRenderer, labels[4], (int) (cornerX() - 20.0f - rw), (int) cornerY() - 4, (ra << 24) | (TitleTheme.map(LAV) & 0xFFFFFF), false);
 			}
 		}
 	}
@@ -566,7 +633,7 @@ public class FlyTitleScreen extends Screen {
 	private void activate(int i) {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-		ripple[i] = 0.0f;
+		if (i < COUNT) ripple[i] = 0.0f;
 		switch (i) {
 			case 0 -> mc.setScreen(new OptionsScreen(this, mc.options));
 			case 1 -> mc.setScreen(new SelectWorldScreen(this));
@@ -575,6 +642,11 @@ public class FlyTitleScreen extends Screen {
 				mc.setScreen(next);
 			}
 			case 3 -> mc.scheduleStop();
+			case 5 -> {
+				pickerOpen = !pickerOpen;
+				if (pickerOpen) syncPicker();
+			}
+			case 6 -> mc.setScreen(new AccountsScreen(this));
 			default -> restartIntro();
 		}
 	}
@@ -585,11 +657,126 @@ public class FlyTitleScreen extends Screen {
 			skipIntro();
 			return true;
 		}
+		if (button == 0 && pickerOpen) {
+			int kind = pickerHit(mouseX, mouseY);
+			if (kind > 0) {
+				dragKind = kind;
+				pickerDrag(mouseX, mouseY);
+				return true;
+			}
+			if (kind < 0) return true;
+			if (hoveredIdx != 5) pickerOpen = false;
+		}
 		if (button == 0 && hoveredIdx >= 0) {
 			activate(hoveredIdx);
 			return true;
 		}
 		return super.mouseClicked(mouseX, mouseY, button);
+	}
+
+	@Override
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+		if (dragKind > 0) {
+			pickerDrag(mouseX, mouseY);
+			return true;
+		}
+		return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		if (dragKind > 0) {
+			dragKind = 0;
+			com.flyvisual.config.FlyConfig.save();
+			return true;
+		}
+		return super.mouseReleased(mouseX, mouseY, button);
+	}
+
+	// ------------------------------------------------------------------ выбор цвета оформления
+
+	private static final int PK_W = 168;
+	private static final int PK_H = 78;
+	private static final int[] PRESETS = {0x9B6BFF, 0x4FA8FF, 0x35D6C4, 0x5BDB6B, 0xFFC247, 0xFF7A3D, 0xFF4F6D, 0xFF6BD0};
+
+	private int pkX() {
+		return (int) (width - 14 - PK_W);
+	}
+
+	private int pkY() {
+		return (int) (cornerY() - 20 - PK_H);
+	}
+
+	private void syncPicker() {
+		int c = TitleTheme.color();
+		float[] hsb = java.awt.Color.RGBtoHSB((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, null);
+		pickH = hsb[0];
+		pickS = hsb[1];
+	}
+
+	/** 1 полоса оттенка, 2 полоса насыщенности, 3 пресет (применён), -1 просто внутри панели, 0 снаружи. */
+	private int pickerHit(double mx, double my) {
+		int x = pkX();
+		int y = pkY();
+		if (mx < x || mx > x + PK_W || my < y || my > y + PK_H) return 0;
+		if (my >= y + 20 && my <= y + 32) return 1;
+		if (my >= y + 40 && my <= y + 50) return 2;
+		if (my >= y + 58 && my <= y + 72) {
+			int idx = (int) ((mx - (x + 10)) / 18.0);
+			if (idx >= 0 && idx < PRESETS.length) {
+				TitleTheme.setColor(PRESETS[idx] == TitleTheme.DEFAULT ? 0 : PRESETS[idx]);
+				syncPicker();
+				com.flyvisual.config.FlyConfig.save();
+				return 3;
+			}
+		}
+		return -1;
+	}
+
+	private void pickerDrag(double mx, double my) {
+		float f = (float) Math.max(0.0, Math.min(1.0, (mx - (pkX() + 10)) / (PK_W - 20.0)));
+		if (dragKind == 1) pickH = Math.min(0.999f, f);
+		else if (dragKind == 2) pickS = 0.15f + 0.85f * f;
+		else return;
+		TitleTheme.setColor(java.awt.Color.HSBtoRGB(pickH, pickS, 1.0f) & 0xFFFFFF);
+	}
+
+	/** Панель выбора цвета рисуется без перекраски: полосы показывают настоящие цвета. */
+	private void drawPicker(DrawContext ctx) {
+		int x = pkX();
+		int y = pkY();
+		float a = Math.min(1.0f, appear(0.9f));
+		fx.setTint(null);
+		fx.begin(ctx.getMatrices());
+		try {
+			fx.additive(false);
+			fx.rect(x, y, x + PK_W, y + PK_H, col(0.82f * a, 0x0C0818));
+			fx.rect(x, y, x + PK_W, y + 1, col(0.35f * a, 0xFFFFFF));
+			int segs = 24;
+			float sw = (PK_W - 20.0f) / segs;
+			for (int i = 0; i < segs; i++) {
+				int c0 = 0xFF000000 | (java.awt.Color.HSBtoRGB(i / (float) segs, 0.85f, 1.0f) & 0xFFFFFF);
+				int c1 = 0xFF000000 | (java.awt.Color.HSBtoRGB((i + 1) / (float) segs, 0.85f, 1.0f) & 0xFFFFFF);
+				fx.gradH(x + 10 + i * sw, y + 22, x + 10 + (i + 1) * sw, y + 30, c0, c1);
+			}
+			int g0 = 0xFF000000 | (java.awt.Color.HSBtoRGB(pickH, 0.15f, 1.0f) & 0xFFFFFF);
+			int g1 = 0xFF000000 | (java.awt.Color.HSBtoRGB(pickH, 1.0f, 1.0f) & 0xFFFFFF);
+			fx.gradH(x + 10, y + 42, x + PK_W - 10, y + 49, g0, g1);
+			// ползунки
+			float hx = x + 10 + pickH * (PK_W - 20);
+			float sx2 = x + 10 + (pickS - 0.15f) / 0.85f * (PK_W - 20);
+			fx.rect(hx - 1.5f, y + 19, hx + 1.5f, y + 33, 0xFFFFFFFF);
+			fx.rect(sx2 - 1.5f, y + 39, sx2 + 1.5f, y + 52, 0xFFFFFFFF);
+			// пресеты
+			for (int i = 0; i < PRESETS.length; i++) {
+				float px = x + 18 + i * 18;
+				fx.disc(px, y + 65, 6.0f, 0xFF000000 | PRESETS[i]);
+			}
+		} finally {
+			fx.flush();
+			fx.setTint(TitleTheme.matrix());
+		}
+		ctx.drawText(textRenderer, Text.literal("Цвет оформления").setStyle(UI), x + 10, y + 8, 0xFFE8E2FF, false);
 	}
 
 	@Override

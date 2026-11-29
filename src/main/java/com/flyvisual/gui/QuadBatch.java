@@ -24,6 +24,12 @@ public final class QuadBatch {
 	private boolean open;
 	private boolean additive;
 	private MatrixStack stack;
+	/** Матрица перекраски цветов (см. TitleTheme) или null. */
+	private float[] tint;
+
+	public void setTint(float[] m) {
+		this.tint = m;
+	}
 
 	// ------------------------------------------------------------------ цвета
 
@@ -97,9 +103,19 @@ public final class QuadBatch {
 			buf.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 			open = true;
 		}
-		buf.vertex(stack.peek().getPositionMatrix(), x, y, 0.0f)
-				.color((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, c >>> 24)
-				.next();
+		int r = (c >> 16) & 0xFF;
+		int g = (c >> 8) & 0xFF;
+		int b = c & 0xFF;
+		float[] t = tint;
+		if (t != null) {
+			int nr = (int) (t[0] * r + t[1] * g + t[2] * b + 0.5f);
+			int ng = (int) (t[3] * r + t[4] * g + t[5] * b + 0.5f);
+			int nb = (int) (t[6] * r + t[7] * g + t[8] * b + 0.5f);
+			r = nr < 0 ? 0 : Math.min(255, nr);
+			g = ng < 0 ? 0 : Math.min(255, ng);
+			b = nb < 0 ? 0 : Math.min(255, nb);
+		}
+		buf.vertex(stack.peek().getPositionMatrix(), x, y, 0.0f).color(r, g, b, c >>> 24).next();
 	}
 
 	// ------------------------------------------------------------------ фигуры
@@ -121,6 +137,14 @@ public final class QuadBatch {
 		quad(x1, y1, c, x2, y1, c, x2, y2, c, x1, y2, c);
 	}
 
+	/** Рамка в 1 пиксель. */
+	public void outline(float l, float t, float r, float b, int c) {
+		rect(l, t, r, t + 1, c);
+		rect(l, b - 1, r, b, c);
+		rect(l, t + 1, l + 1, b - 1, c);
+		rect(r - 1, t + 1, r, b - 1, c);
+	}
+
 	/** Прямоугольник с вертикальным градиентом. */
 	public void gradV(float x1, float y1, float x2, float y2, int top, int bottom) {
 		quad(x1, y1, top, x2, y1, top, x2, y2, bottom, x1, y2, bottom);
@@ -133,7 +157,7 @@ public final class QuadBatch {
 
 	private static int segments(float radius) {
 		int n = (int) (radius * 1.3f) + 10;
-		return n > 84 ? 84 : n;
+		return n > 48 ? 48 : n;
 	}
 
 	/** Сектор эллипса: в центре один цвет, по краю другой (плавное свечение или градиентный круг). */
