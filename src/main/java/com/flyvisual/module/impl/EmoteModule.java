@@ -439,18 +439,23 @@ public class EmoteModule extends Module {
 				set(m.head, -1.2f - 0.1f * s, 0.0f, 0.0f, f);
 			}
 			default -> {
-				// Танец Пенивайза: рваный, как покадровая анимация: кадры держатся по 0.1 с
-				float q = (float) Math.floor(t * 10.0f) / 10.0f;
-				float w = q * tau * 1.1f;
-				float s = (float) Math.sin(w);
-				float c = (float) Math.cos(w);
-				float w2 = q * tau * 2.2f;
-				set(m.body, 0.08f, 0.5f * s, 0.12f * s, f);
-				set(m.rightArm, -2.6f + 0.5f * (float) Math.sin(w2), 0.0f, 0.5f + 0.4f * c, f);
-				set(m.leftArm, 0.4f + 0.6f * (float) Math.sin(w2 + 3.14f), 0.0f, -0.45f - 0.2f * s, f);
-				set(m.rightLeg, -0.9f * Math.max(0.0f, s), 0.0f, 0.15f, f);
-				set(m.leftLeg, -0.9f * Math.max(0.0f, -s), 0.0f, -0.15f, f);
-				set(m.head, 0.15f, 0.4f * c, 0.35f * (float) Math.sin(w2), f);
+				// Танец Пенивайза (сцена в канализации): руки неподвижно опущены вниз, ноги по очереди
+				// расходятся влево и вправо, корпус и голова качаются в такт. Кадры рваные: шаг держится 0.17 с
+				float q = (float) Math.floor(t * 6.0f);
+				float side = (q % 2 == 0) ? 1.0f : -1.0f;
+				float sm = 0.5f - 0.5f * (float) Math.cos(Math.min(1.0f, (t * 6.0f - q) * 2.5f) * (float) Math.PI);
+				float pos = side * (1.0f - 2.0f * (1.0f - sm)) ; // плавный, но быстрый переход к новой стороне
+				float jit = (float) Math.sin(t * 40.0f) * 0.03f;
+				// руки: вытянуты вниз вдоль тела, чуть отведены, кисти подрагивают
+				set(m.rightArm, 0.08f + jit, 0.0f, 0.16f, f);
+				set(m.leftArm, 0.08f - jit, 0.0f, -0.16f, f);
+				// ноги: одна уходит в сторону, другая подтягивается
+				float r = Math.max(0.0f, pos);
+				float l = Math.max(0.0f, -pos);
+				set(m.rightLeg, 0.0f, 0.0f, 0.06f + 0.55f * r - 0.08f * l, f);
+				set(m.leftLeg, 0.0f, 0.0f, -0.06f - 0.55f * l + 0.08f * r, f);
+				set(m.body, 0.04f, 0.18f * pos, 0.1f * pos, f);
+				set(m.head, 0.12f, -0.2f * pos, -0.3f * pos, f);
 			}
 		}
 
