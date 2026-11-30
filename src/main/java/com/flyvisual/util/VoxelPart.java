@@ -60,6 +60,12 @@ public final class VoxelPart {
 								  Sdf sdf, Sdf.Paint paint, float px, float py, float pz, float aoStrength) {
 		// Блочная сетка (воксельный арт): клетка чуть крупнее исходной, чтобы кубики читались
 		float v = Math.max(v0 * 1.35f, 0.028f);
+		return buildCell(v, minX, minY, minZ, maxX, maxY, maxZ, sdf, paint, px, py, pz, aoStrength);
+	}
+
+	/** То же, но размер клетки задаётся точно (для мелкой детализации, например масок). */
+	public static VoxelPart buildCell(float v, float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
+									  Sdf sdf, Sdf.Paint paint, float px, float py, float pz, float aoStrength) {
 		int nx = Math.max(1, (int) Math.ceil((maxX - minX) / v));
 		int ny = Math.max(1, (int) Math.ceil((maxY - minY) / v));
 		int nz = Math.max(1, (int) Math.ceil((maxZ - minZ) / v));
