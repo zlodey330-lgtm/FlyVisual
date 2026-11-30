@@ -41,6 +41,7 @@
 		"ItemEntityMixin",
 		"SignBlockEntityRendererMixin",
 		"HandsShaderMixin",
+		"PlayerArmShaderMixin",
 		"TitleScreenBgMixin",
 		"CubeMapBgMixin",
 		"FpsBlockEntityMixin",
