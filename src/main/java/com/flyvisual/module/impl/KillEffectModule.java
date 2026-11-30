@@ -33,7 +33,7 @@ import java.util.Map;
  */
 public class KillEffectModule extends Module {
 	private static final String[] EFFECTS = {"Гроб", "Молния", "Рука из земли", "Тёмный жнец", "Щупальца", "Ангел", "Паук",
-			"Случайный"};
+			"Падение на колени", "Каменная статуя", "Печать рун", "Пепел", "Случайный"};
 	private static final String[] TARGETS = {"Игроки и мобы", "Только игроки", "Только мобы"};
 	private static final String[] STYLES = {"Классика", "Золотой", "Чёрный", "Кровавый", "Ледяной", "Изумруд",
 			"Королевский", "Кость"};
@@ -66,7 +66,20 @@ public class KillEffectModule extends Module {
 		Fx fx;
 		final float[] m = new float[12];
 		boolean lying;
+		boolean poseOn;
+		final float[] pose = new float[10];
+		int mode;
+		float front;
+		float band;
+		float over;
+		float sz;
+		float gy;
 	}
+
+	private static final int OLD = KillModels.LIFE.length;
+	private static final int TOTAL = OLD + KillFx2.LIFE.length;
+	private static final net.minecraft.util.Identifier STONE_TEX = new net.minecraft.util.Identifier("minecraft", "textures/block/polished_andesite.png");
+	private static final net.minecraft.util.Identifier CHAR_TEX = new net.minecraft.util.Identifier("minecraft", "textures/block/coal_block.png");
 
 	private static KillEffectModule inst;
 	private final List<VictimDraw> victims = new ArrayList<>();
@@ -193,9 +206,9 @@ public class KillEffectModule extends Module {
 		f.start = System.nanoTime();
 		f.style = Math.max(0, Math.min(STYLES.length - 1, style.getInt()));
 		int e = effect.getInt();
-		if (e >= KillModels.LIFE.length) e = (int) (f.start % KillModels.LIFE.length);
-		f.effect = Math.max(0, Math.min(KillModels.LIFE.length - 1, e));
-		f.life = KillModels.LIFE[f.effect];
+		if (e >= TOTAL) e = (int) (f.start % TOTAL);
+		f.effect = Math.max(0, Math.min(TOTAL - 1, e));
+		f.life = f.effect < OLD ? KillModels.LIFE[f.effect] : KillFx2.LIFE[f.effect - OLD];
 		f.seed = (int) (f.start % 1000);
 		LivingEntity le = t.entity;
 		f.victim = le;
@@ -251,6 +264,14 @@ public class KillEffectModule extends Module {
 						vd.fx = f;
 						System.arraycopy(gfx.vm, 0, vd.m, 0, 12);
 						vd.lying = gfx.vLying;
+						vd.poseOn = gfx.vPoseOn;
+						System.arraycopy(gfx.vPose, 0, vd.pose, 0, 10);
+						vd.mode = gfx.vMode;
+						vd.front = gfx.vFront;
+						vd.band = gfx.vBand;
+						vd.over = gfx.vOver;
+						vd.sz = sz;
+						vd.gy = gy;
 						victims.add(vd);
 					}
 				} catch (Throwable fxErr) {
@@ -309,6 +330,8 @@ public class KillEffectModule extends Module {
 			Matrix3f normal = new Matrix3f().set(local);
 			if (cs > 1.0e-5f) normal.scale(1.0f / cs);
 
+			Matrix4f inv = new Matrix4f(ms.peek().getPositionMatrix()).invert();
+			KillPose.set(e, vd.poseOn ? vd.pose : null);
 			ms.push();
 			pushed = true;
 			ms.peek().getPositionMatrix().mul(local);
@@ -320,11 +343,23 @@ public class KillEffectModule extends Module {
 			dispatcher.setRenderShadows(false);
 			dispatcher.render(e, 0.0, 0.0, 0.0, 0.0f, 1.0f, ms, vc, light);
 			vc.draw();
+			if (vd.mode != 0 && vd.over > 0.01f) {
+				net.minecraft.client.render.RenderLayer overLayer = net.minecraft.client.render.RenderLayer
+						.getEntityTranslucent(vd.mode == 1 ? STONE_TEX : CHAR_TEX);
+				float fr = vd.front * vd.sz;
+				float bd = vd.band * vd.sz;
+				float tint = vd.mode == 1 ? 0.86f : 0.95f;
+				VertexConsumerProvider over = layer -> new com.flyvisual.util.SweepConsumer(vc.getBuffer(overLayer), inv,
+						vd.gy, fr, bd, tint, tint, vd.mode == 1 ? 0.9f : 0.95f, vd.over);
+				dispatcher.render(e, 0.0, 0.0, 0.0, 0.0f, 1.0f, ms, over, light);
+				vc.draw();
+			}
 			f.shown = true;
 		} catch (Throwable err) {
 			f.broken = true;
 			com.flyvisual.fpsboost.FpsBoostInit.LOGGER.warn("Kill Effect: не удалось нарисовать модель убитого", err);
 		} finally {
+			KillPose.clear();
 			if (pushed) ms.pop();
 			dispatcher.setRenderShadows(mc.options.getEntityShadows().getValue());
 			e.deathTime = deathTime;
@@ -369,6 +404,10 @@ public class KillEffectModule extends Module {
 					case 3 -> KillModels.sceneReaper(g, t, hgt, wid, f.seed);
 					case 4 -> KillModels.sceneTentacles(g, t, hgt, wid, f.seed);
 					case 5 -> KillModels.sceneAngel(g, t, hgt, wid, f.seed);
+					case 7 -> KillFx2.sceneCollapse(g, t, hgt, wid, f.seed);
+					case 8 -> KillFx2.sceneCrumble(g, t, hgt, wid, f.seed, false);
+					case 9 -> KillFx2.sceneRunes(g, t, hgt, wid, f.seed);
+					case 10 -> KillFx2.sceneCrumble(g, t, hgt, wid, f.seed, true);
 					default -> KillModels.sceneSpider(g, t, hgt, wid, f.seed);
 				}
 			}

@@ -53,6 +53,14 @@ final class KillGfx {
 	/** Настоящие размеры убитого (высота и ширина), чтобы вписать его в сцену. */
 	float vh = 1.8f;
 	float vw = 0.6f;
+	/** Поза конечностей настоящей модели (см. KillPose), если vPoseOn. */
+	final float[] vPose = new float[10];
+	boolean vPoseOn;
+	/** Накладка на модель: 0 нет, 1 камень, 2 обугливание. vFront и vBand в единицах сцены, vOver: непрозрачность. */
+	int vMode;
+	float vFront;
+	float vBand = 0.35f;
+	float vOver = 1.0f;
 
 	/** Для призрака плавное появление, для настоящей модели её нет (она уже стоит на месте). */
 	float in(float v) {
@@ -87,6 +95,8 @@ final class KillGfx {
 
 	void reset() {
 		vOn = false;
+		vPoseOn = false;
+		vMode = 0;
 		sp = 0;
 		m = new float[]{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
 	}

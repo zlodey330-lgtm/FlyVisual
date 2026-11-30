@@ -22,6 +22,7 @@ public class BipedEntityModelMixin {
 	private void flyvisual$emoteBiped(LivingEntity entity, float limbAngle, float limbDistance, float animationProgress,
 									  float headYaw, float headPitch, CallbackInfo ci) {
 		Object self = this;
+		com.flyvisual.module.impl.KillPose.apply((BipedEntityModel<?>) self, entity);
 		EmoteModule emotes = ModuleManager.emotes();
 		if (self instanceof PlayerEntityModel<?> model && emotes != null && emotes.isPlaying()
 				&& entity == MinecraftClient.getInstance().player) {
