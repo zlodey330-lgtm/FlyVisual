@@ -34,7 +34,7 @@ public class EmoteModule extends Module {
 	public static final String[] NAMES = {"Сикс сэвен", "Танец", "Приветствие", "Хлопки", "Раздумье", "Поклон", "Робот",
 			"Звезда", "Бокс", "Сердце", "Смех", "Пожать плечами", "Мунвок", "Флосс", "Отжимания", "Танец Пенивайза"};
 	/** Длительность каждой эмоции в секундах при скорости 1.0. */
-	private static final float[] DURATIONS = {6.0f, 5.0f, 3.0f, 4.0f, 4.0f, 3.0f, 5.0f, 4.0f, 4.0f, 4.0f, 4.0f, 3.0f, 5.0f, 5.0f, 8.0f, 7.0f};
+	private static final float[] DURATIONS = {6.0f, 5.0f, 3.0f, 4.0f, 4.0f, 4.5f, 6.0f, 4.0f, 4.0f, 4.0f, 4.0f, 3.0f, 5.0f, 5.0f, 9.0f, 9.5f};
 	private static final int PUSHUP = 14;
 
 	private final KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -52,6 +52,55 @@ public class EmoteModule extends Module {
 	private long startNanos;
 	private Perspective savedPerspective;
 	private long lastApplyNanos;
+	private PlayerEntityModel<?> lastModel;
+
+	/** Возвращает позиции и масштаб частей модели к стандартным (эмоции сдвигают шарниры и сжимают руки). */
+	private static void resetParts(PlayerEntityModel<?> m) {
+		m.head.setPivot(0.0f, 0.0f, 0.0f);
+		m.body.setPivot(0.0f, 0.0f, 0.0f);
+		m.rightArm.setPivot(-5.0f, 2.0f, 0.0f);
+		m.leftArm.setPivot(5.0f, 2.0f, 0.0f);
+		m.rightLeg.setPivot(-1.9f, 12.0f, 0.1f);
+		m.leftLeg.setPivot(1.9f, 12.0f, 0.1f);
+		ModelPart[] all = {m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg, m.hat, m.jacket, m.rightSleeve,
+				m.leftSleeve, m.rightPants, m.leftPants};
+		for (ModelPart part : all) {
+			part.xScale = 1.0f;
+			part.yScale = 1.0f;
+			part.zScale = 1.0f;
+		}
+	}
+
+	private static float sm(float x) {
+		x = Math.max(0.0f, Math.min(1.0f, x));
+		return x * x * (3.0f - 2.0f * x);
+	}
+
+	// ---------- Геометрия отжиманий ----------
+	// Тело лежит на носках (точка опоры T на передней плоскости), руки жёсткие, поэтому рука сжимается по длине (локоть).
+	private static final float PL = 1.375f;
+	private static final float PZ = 0.125f;
+	private static final float PARM = 0.75f;
+
+	private static float pushH(float th) {
+		return PL * (float) Math.cos(th) + PZ * (float) Math.sin(th);
+	}
+
+	private static float pushX(float th) {
+		return PL * (float) Math.sin(th) - PZ * (float) Math.cos(th);
+	}
+
+	private static float thetaFor(float height) {
+		float r = (float) Math.hypot(PL, PZ);
+		return (float) (Math.atan2(PZ, PL) + Math.acos(Math.min(1.0f, height / r)));
+	}
+
+	/** Наклон тела (радианы от вертикали) в момент времени t без учёта плавного входа. */
+	private float pushTheta(float t) {
+		float th0 = thetaFor(PARM);
+		float th1 = thetaFor(PARM - 0.2f);
+		return th0 + (th1 - th0) * pushPhase(t);
+	}
 
 	public EmoteModule() {
 		super("Emotes", "Emotes menu: Six Seven, dance and more");
@@ -95,6 +144,7 @@ public class EmoteModule extends Module {
 	/** Останавливает эмоцию и возвращает прежний вид камеры. */
 	public void stop() {
 		index = -1;
+		if (lastModel != null) resetParts(lastModel);
 		MinecraftClient client = mc();
 		if (savedPerspective != null && client != null && client.options != null) {
 			client.options.setPerspective(savedPerspective);
@@ -248,7 +298,7 @@ public class EmoteModule extends Module {
 	private float proneFactor() {
 		if (index != PUSHUP) return 0.0f;
 		float t = (System.nanoTime() - startNanos) / 1.0e9f * speed.getFloat();
-		float f = Math.max(0.0f, Math.min(1.0f, Math.min(t / 0.5f, (DURATIONS[PUSHUP] - t) / 0.5f)));
+		float f = Math.max(0.0f, Math.min(1.0f, Math.min(t / 0.7f, (DURATIONS[PUSHUP] - t) / 0.7f)));
 		return f * f * (3.0f - 2.0f * f);
 	}
 
@@ -265,16 +315,13 @@ public class EmoteModule extends Module {
 		float k = proneFactor();
 		if (k <= 0.001f) return;
 		float t = (System.nanoTime() - startNanos) / 1.0e9f * speed.getFloat();
-		float s = pushPhase(t);
-		float beta = (0.43f - 0.16f * s) * k;
+		float theta = pushTheta(t) * k;
 		float a = 180.0f - MathHelper.lerpAngleDegrees(tickDelta, p.prevBodyYaw, p.bodyYaw);
 		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(a));
-		ms.translate(0.0f, -0.175f * k, 0.0f);
-		ms.translate(0.0f, 0.3f * k, 1.0f * k);
-		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(beta));
-		ms.translate(0.0f, -0.3f * k, -1.0f * k);
-		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(-90.0f * k));
-		ms.translate(0.0f, -1.0f * k, 0.3f * k);
+		// Вращение вокруг носков: перед корпуса лежит на плоскости, проходящей через них
+		ms.translate(0.0f, 0.0f, -PZ);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(-theta));
+		ms.translate(0.0f, 0.0f, PZ);
 		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-a));
 	}
 
@@ -309,6 +356,11 @@ public class EmoteModule extends Module {
 		float f = Math.max(0.0f, Math.min(1.0f, Math.min(t / 0.35f, (dur - t) / 0.35f)));
 		f = f * f * (3.0f - 2.0f * f);
 		float tau = (float) (Math.PI * 2.0);
+		if (index == PUSHUP) f = proneFactor();
+		lastModel = m;
+		resetParts(m);
+		m.body.yaw = 0.0f;
+		m.body.roll = 0.0f;
 
 		switch (index) {
 			case 0 -> {
@@ -349,22 +401,55 @@ public class EmoteModule extends Module {
 				m.head.yaw += 0.25f * (float) Math.sin(t * 1.2f) * f;
 			}
 			case 5 -> {
-				// Поклон: корпус и голова наклоняются вперёд и возвращаются
-				float b = (float) Math.sin(Math.PI * Math.max(0.0f, Math.min(1.0f, t / dur)));
-				set(m.body, 0.7f * b, 0.0f, 0.0f, f);
-				m.head.pitch += 0.55f * b * f;
-				set(m.rightArm, 0.5f * b, 0.0f, 0.1f, f);
-				set(m.leftArm, 0.5f * b, 0.0f, -0.1f, f);
+				// Поклон: правая рука делает жест, левая за спиной; корпус гнётся в бёдрах, голова и руки сидят на корпусе
+				float down = sm((t - 0.9f) / 1.3f);
+				float rise = sm((t - 3.0f) / 1.3f);
+				float b = down * (1.0f - rise);
+				float prep = sm(t / 0.8f) * (1.0f - sm((t - 3.6f) / 0.8f));
+				float th = 1.05f * b;
+				float c = (float) Math.cos(th);
+				float sn = (float) Math.sin(th);
+				// Шарниры повёрнуты вокруг бёдер (высота 12 px): 12 - up * cos, -up * sin
+				m.body.setPivot(0.0f, 12.0f - 12.0f * c, -12.0f * sn);
+				m.head.setPivot(0.0f, 12.0f - 12.0f * c, -12.0f * sn);
+				m.rightArm.setPivot(-5.0f, 12.0f - 10.0f * c, -10.0f * sn);
+				m.leftArm.setPivot(5.0f, 12.0f - 10.0f * c, -10.0f * sn);
+				m.body.pitch = th;
+				set(m.head, th + 0.12f * b, 0.0f, 0.0f, f);
+				set(m.rightArm, -0.35f * prep - 0.6f * b, -0.1f * b, 0.1f + 0.45f * b, f);
+				set(m.leftArm, 0.85f * prep + 0.25f * b, 0.15f * prep, -0.12f * prep, f);
+				set(m.rightLeg, 0.1f * prep, 0.0f, 0.03f, f);
+				set(m.leftLeg, -0.06f * prep, 0.0f, -0.03f, f);
 			}
 			case 6 -> {
-				// Робот: резкие повороты и руки под прямым углом
-				int k = (int) (t * 3.0f) % 4;
-				float[] ra = {-1.57f, 0.0f, -1.57f, 0.0f};
-				float[] la = {0.0f, -1.57f, 0.0f, -1.57f};
-				set(m.rightArm, ra[k], 0.0f, 0.1f, f);
-				set(m.leftArm, la[k], 0.0f, -0.1f, f);
-				set(m.body, 0.0f, k % 2 == 0 ? 0.35f : -0.35f, 0.0f, f);
-				m.head.yaw += (k < 2 ? 0.6f : -0.6f) * f;
+				// Робот: чёткие позы под прямым углом, переходы быстрые, но плавные
+				float[][] key = {
+						{0.0f, 0.05f, 0.0f, -0.05f, 0.0f, 0.0f, 0.0f},
+						{-1.57f, 0.0f, 0.0f, -0.05f, 0.35f, 0.7f, 1.0f},
+						{-1.57f, 0.0f, -1.57f, 0.0f, 0.0f, 0.0f, -1.0f},
+						{0.0f, 1.57f, 0.0f, -1.57f, 0.0f, 0.0f, 1.0f},
+						{-3.1f, 0.0f, 0.0f, -1.57f, -0.35f, -0.7f, -1.0f},
+						{-3.1f, 0.0f, -3.1f, 0.0f, 0.0f, 0.0f, 1.0f},
+						{0.0f, 1.57f, -1.57f, 0.0f, 0.35f, 0.7f, -1.0f},
+						{-1.57f, 0.0f, 0.0f, -1.57f, -0.35f, -0.7f, 1.0f}};
+				float ph = Math.max(0.0f, t) / 0.6f;
+				int bi = (int) ph;
+				float e = sm(((ph - bi) - 0.5f) / 0.5f);
+				float[] ka = key[bi % 8];
+				float[] kb = key[(bi + 1) % 8];
+				float[] kk = new float[7];
+				for (int q = 0; q < 7; q++) kk[q] = ka[q] + (kb[q] - ka[q]) * e;
+				float by = kk[4];
+				float cy = (float) Math.cos(by);
+				float sy = (float) Math.sin(by);
+				m.rightArm.setPivot(-5.0f * cy, 2.0f, 5.0f * sy);
+				m.leftArm.setPivot(5.0f * cy, 2.0f, -5.0f * sy);
+				set(m.rightArm, kk[0], by, kk[1], f);
+				set(m.leftArm, kk[2], by, kk[3], f);
+				set(m.body, 0.0f, by, 0.0f, f);
+				set(m.head, 0.0f, kk[5], 0.0f, f);
+				set(m.rightLeg, 0.22f * kk[6], 0.0f, 0.03f, f);
+				set(m.leftLeg, -0.22f * kk[6], 0.0f, -0.03f, f);
 			}
 			case 7 -> {
 				// Звезда: руки и ноги раскрываются и закрываются
@@ -426,36 +511,50 @@ public class EmoteModule extends Module {
 				set(m.leftLeg, 0.0f, 0.0f, 0.2f * s, f);
 			}
 			case PUSHUP -> {
-				// Отжимания: тело лежит (см. applyProne), руки упираются в землю и сгибаются
-				float s = pushPhase(t);
-				float beta = 0.43f - 0.16f * s;
-				float phi = (float) Math.acos(Math.max(0.0f, 1.0f - 0.30f * s / 0.75f));
-				float armP = -(1.57f + beta + phi);
-				set(m.rightArm, armP, 0.0f, 0.22f + 0.12f * s, f);
-				set(m.leftArm, armP, 0.0f, -0.22f - 0.12f * s, f);
+				// Отжимания: тело лежит на носках (см. applyProne), кисти неподвижно стоят на земле, рука сгибается (сжимается)
+				float k = proneFactor();
+				float theta = pushTheta(t) * k;
+				float hh = pushH(theta);
+				float armScale = 1.0f;
+				float df = 0.0f;
+				float du = -1.0f;
+				if (hh < PARM) {
+					float dx = pushX(thetaFor(PARM)) - pushX(theta);
+					float len = (float) Math.hypot(dx, hh);
+					armScale = len / PARM;
+					df = dx / len;
+					du = -hh / len;
+				}
+				float aUp = df * (float) Math.sin(theta) + du * (float) Math.cos(theta);
+				float aFwd = df * (float) Math.cos(theta) - du * (float) Math.sin(theta);
+				float armP = (float) Math.atan2(-aFwd, -aUp);
+				set(m.rightArm, armP, 0.0f, 0.08f, f);
+				set(m.leftArm, armP, 0.0f, -0.08f, f);
+				m.rightArm.yScale = lerp(1.0f, armScale, f);
+				m.leftArm.yScale = lerp(1.0f, armScale, f);
 				set(m.body, 0.0f, 0.0f, 0.0f, f);
 				set(m.rightLeg, 0.0f, 0.0f, 0.03f, f);
 				set(m.leftLeg, 0.0f, 0.0f, -0.03f, f);
-				set(m.head, -1.2f - 0.1f * s, 0.0f, 0.0f, f);
+				set(m.head, Math.max(-1.2f, Math.min(0.5f, 0.35f - theta)), 0.0f, 0.0f, f);
 			}
 			default -> {
-				// Танец Пенивайза (сцена в канализации): руки неподвижно опущены вниз, ноги по очереди
-				// расходятся влево и вправо, корпус и голова качаются в такт. Кадры рваные: шаг держится 0.17 с
-				float q = (float) Math.floor(t * 6.0f);
-				float side = (q % 2 == 0) ? 1.0f : -1.0f;
-				float sm = 0.5f - 0.5f * (float) Math.cos(Math.min(1.0f, (t * 6.0f - q) * 2.5f) * (float) Math.PI);
-				float pos = side * (1.0f - 2.0f * (1.0f - sm)) ; // плавный, но быстрый переход к новой стороне
-				float jit = (float) Math.sin(t * 40.0f) * 0.03f;
-				// руки: вытянуты вниз вдоль тела, чуть отведены, кисти подрагивают
-				set(m.rightArm, 0.08f + jit, 0.0f, 0.16f, f);
-				set(m.leftArm, 0.08f - jit, 0.0f, -0.16f, f);
-				// ноги: одна уходит в сторону, другая подтягивается
-				float r = Math.max(0.0f, pos);
-				float l = Math.max(0.0f, -pos);
-				set(m.rightLeg, 0.0f, 0.0f, 0.06f + 0.55f * r - 0.08f * l, f);
-				set(m.leftLeg, 0.0f, 0.0f, -0.06f - 0.55f * l + 0.08f * r, f);
-				set(m.body, 0.04f, 0.18f * pos, 0.1f * pos, f);
-				set(m.head, 0.12f, -0.2f * pos, -0.3f * pos, f);
+				// Пеннивайз (канализация, «Оно»): стоит спокойно, опускает руки к поясу, левая нога влево, правая вправо,
+				// затем характерный танец: бёдра и корпус качаются, колени поочерёдно подтягиваются, голова наклонена
+				float eBelt = sm((t - 1.0f) / 1.0f);
+				float eLegs = sm((t - 2.2f) / 0.9f);
+				float eDance = sm((t - 3.1f) / 0.6f);
+				float w = Math.max(0.0f, t - 3.1f) * tau / 1.1f;
+				float sw = (float) Math.sin(w) * eDance;
+				float lift = (float) Math.cos(w) * eDance;
+				float bodyYaw = 0.25f * sw;
+				set(m.rightArm, -0.4f * eBelt, -0.2f * eBelt + bodyYaw, 0.1f * eBelt + 0.1f * sw, f);
+				set(m.leftArm, -0.4f * eBelt, 0.2f * eBelt + bodyYaw, -0.1f * eBelt + 0.1f * sw, f);
+				set(m.rightLeg, -0.16f * Math.max(0.0f, lift), 0.0f, 0.03f + 0.3f * eLegs + 0.1f * Math.max(0.0f, sw), f);
+				set(m.leftLeg, -0.16f * Math.max(0.0f, -lift), 0.0f, -0.03f - 0.3f * eLegs + 0.1f * Math.min(0.0f, sw), f);
+				set(m.body, 0.05f * eDance, bodyYaw, 0.1f * sw, f);
+				m.head.pitch += 0.1f * eDance * f;
+				m.head.yaw += (0.3f * (float) Math.sin(w * 0.5f) * eDance + bodyYaw * 0.5f) * f;
+				m.head.roll = lerp(m.head.roll, -0.22f * sw - 0.1f * eDance, f);
 			}
 		}
 
@@ -466,5 +565,7 @@ public class EmoteModule extends Module {
 		m.rightPants.copyTransform(m.rightLeg);
 		m.jacket.copyTransform(m.body);
 		m.hat.copyTransform(m.head);
+		m.leftSleeve.yScale = m.leftArm.yScale;
+		m.rightSleeve.yScale = m.rightArm.yScale;
 	}
 }
