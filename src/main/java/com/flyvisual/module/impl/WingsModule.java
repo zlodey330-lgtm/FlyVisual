@@ -26,9 +26,7 @@ import org.joml.Vector3f;
  */
 public class WingsModule extends Module {
 	private final DoubleSetting kind = addChoice("Wings", 0, WingModels.NAMES);
-	private final DoubleSetting size = addSetting("Wings size", 1.0, 0.6, 1.6, 0.1);
-	private final DoubleSetting speed = addSetting("Flap speed", 9.0, 3.0, 16.0, 1.0);
-	private final DoubleSetting particles = addToggle("Wing particles", true);
+	private static final float FLAP_SPEED = 9.0f;
 
 	private final Draw3d solid = new Draw3d(false);
 	private final Draw3d glass = new Draw3d(true);
@@ -48,6 +46,22 @@ public class WingsModule extends Module {
 	private float spawnAcc;
 	private final java.util.Random rnd = new java.util.Random();
 	private boolean wasSneakInit;
+	private float gear;
+	private float fT;
+	private float fLight;
+	private WingModels.Wing fWing;
+	private Draw3d fDrawer;
+	private WorldRenderContext fCtx;
+	private Vec3d fCam;
+	private boolean fSpawn;
+	private int fSpawned;
+	private float fCalm;
+	private float fAir;
+	private float fRun;
+	private float fFall;
+	private float fWaveK;
+	private float fFlap;
+	private float fSneak;
 
 	public WingsModule() {
 		super("Wings", "Animated wings on your back");
@@ -135,7 +149,9 @@ public class WingsModule extends Module {
 			open = chase(open, openTarget, 6.0f, dt);
 		}
 
-		phase += dt * speed.getFloat() * wing.flapRate * (0.3f + 0.7f * air) * (1.0f + 0.6f * rise);
+		phase += dt * FLAP_SPEED * wing.flapRate * (0.3f + 0.7f * air) * (1.0f + 0.6f * rise);
+		gear += dt * (30.0f + 220.0f * air + 140.0f * runK);
+		if (gear > 36000.0f) gear -= 36000.0f;
 
 		if (mc.options.getPerspective().isFirstPerson() || player.isSpectator()) return;
 		if (player.isFallFlying() || player.isSwimming() || player.isCrawling() || player.isSleeping()) return;
@@ -181,6 +197,12 @@ public class WingsModule extends Module {
 				extraUp += 7.0f * tw * calm * (1.0f - runK);
 			}
 			case WingModels.SHADOW -> extraSweep += 10.0f * trail * calm;
+			case WingModels.EAGLE -> {
+				// Орёл время от времени встряхивает перья
+				float c = (t % 6.5f) - 6.0f;
+				float ruffle = c > 0.0f ? (float) Math.pow(Math.sin(Math.PI * clamp01(c / 0.45f)), 2.0) : 0.0f;
+				extraUp += 6.0f * ruffle * calm * (1.0f - runK);
+			}
 			default -> {
 			}
 		}
@@ -200,18 +222,35 @@ public class WingsModule extends Module {
 		// Приседание: плавно (sneakF), а не скачком
 		ms.translate(0.0, 0.65 * sneakF, 0.0);
 		ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(28.0f * sneakF));
-		ms.translate(0.0, 1.125 - 0.65 * sneakF, -0.125 - wing.back);
-		float s = size.getFloat();
-		ms.scale(s, s, s);
+		// Крепление отодвинуто от спины, чтобы крылья не проходили сквозь тело и броню
+		ms.translate(0.0, 1.125 - 0.65 * sneakF, -0.125 - 0.05 - wing.back);
 
-		boolean spawn = particles.getBool() && spawnAcc >= 1.0f;
-		if (particles.getBool()) {
-			spawnAcc = Math.min(3.0f, spawnAcc + dt * particleRate(wing.anim, runK, air));
-		} else {
-			spawnAcc = 0.0f;
+		fT = t;
+		fWing = wing;
+		fDrawer = d.drawer;
+		fCtx = context;
+		fCam = cam;
+		fLight = light;
+		fCalm = calm;
+		fAir = air;
+		fRun = runK;
+		fFall = fall;
+		fFlap = flap;
+		fSneak = sneakF;
+		fSpawn = spawnAcc >= 1.0f;
+		spawnAcc = Math.min(3.0f, spawnAcc + dt * particleRate(wing.anim, runK, air));
+		fSpawned = 0;
+		fOpenNow = open;
+		fPhaseNow = phase;
+
+		// Пластина на спине: из неё растут крылья
+		if (wing.mount != null) {
+			ms.push();
+			ms.translate(0.0, wing.mountY, wing.mountZ);
+			ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-4.0f * sneakF));
+			wing.mount.draw(ms, d.drawer, light, wing.alpha);
+			ms.pop();
 		}
-		int spawned = 0;
-		Vec3d camPos = cam;
 
 		for (int side = 0; side < 2; side++) {
 			ms.push();
@@ -220,76 +259,106 @@ public class WingsModule extends Module {
 			float sw = sweepBase + (side == 0 ? sway : -sway) + flap * 0.12f;
 			ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(sw));
 			ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(up));
-
-			for (WingModels.Part p : wing.parts) {
-				// Раскрытие частей по очереди (механические) или разом
-				float rank = Math.min(7, p.idx);
-				float pe;
-				if (wing.stagger > 0.0f) {
-					float den = Math.max(0.2f, 1.0f - rank * wing.stagger);
-					pe = smooth((open - rank * wing.stagger) / den);
-				} else {
-					pe = Math.min(1.15f, open);
-				}
-				float base = p.folds ? p.spread * (wing.foldK + (1.0f - wing.foldK) * pe) : p.spread;
-
-				// Волна по крылу: части с большим lag отстают
-				float wave = 0.0f;
-				if (p.weight > 0.0f) {
-					wave = (float) Math.sin(phase - 0.6f - p.lag * 1.3f) * wing.flapAmp * wing.flexAmp * air
-							+ (float) Math.sin(t * wing.idleFreq - p.lag * 1.5f) * wing.idleAmp * 0.8f * calm;
-					wave *= p.weight;
-				}
-				float rot = base + wave;
-				float sc = 1.0f;
-				float alpha = wing.alpha * p.alpha;
-				float bobY = 0.0f;
-				float swingY = 0.0f;
-
-				if (p.flicker > 0.0f) {
-					float ph = p.idx * 1.7f;
-					float n = (float) (0.6 * Math.sin(t * 7.1f + ph) + 0.4 * Math.sin(t * 12.3f + ph * 1.7f));
-					if (wing.anim == WingModels.FIRE) {
-						rot += n * 3.2f * p.flicker * (1.0f + 0.8f * runK + 0.4f * air);
-						sc = 1.0f + 0.05f * p.flicker * (float) Math.sin(t * 9.0f + ph * 1.3f) + 0.05f * runK;
-					} else if (wing.anim == WingModels.ENERGY) {
-						float pulse = 0.65f + 0.35f * (0.5f + 0.5f * (float) Math.sin(t * 3.2f - p.idx * 0.9f));
-						float g = hash((int) Math.floor(t * 14.0f), p.idx);
-						alpha *= pulse * (g > 0.94f ? 0.35f : 1.0f);
-						rot += n * 0.6f;
-					} else {
-						alpha *= 0.75f + 0.25f * (0.5f + 0.5f * (float) Math.sin(t * 5.0f + p.idx));
-					}
-				}
-				if (wing.anim == WingModels.CRYSTAL && p.bob == 0.0f) {
-					rot += 1.2f * (float) Math.sin(t * 5.0f + p.idx * 1.3f);
-				}
-				if (p.bob > 0.0f) {
-					bobY = p.bob * (float) Math.sin(t * 1.3f + p.lag) * (1.0f + 0.8f * runK);
-					swingY = p.swing * (float) Math.sin(t * 1.1f + p.lag * 0.7f);
-				}
-
-				ms.push();
-				ms.translate(p.ox, p.oy + bobY, p.oz);
-				ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rot));
-				if (swingY != 0.0f) ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(swingY));
-				if (sc != 1.0f) ms.scale(sc, sc, 1.0f);
-				p.mesh.draw(ms, d.drawer, light, alpha);
-
-				if (spawn && spawned < 2 && p.tipX > 0.0f && rnd.nextInt(5) == 0) {
-					Vector3f v = new Vector3f(p.tipX * (0.7f + 0.3f * rnd.nextFloat()), p.tipY * 0.5f, 0.0f)
-							.mulPosition(ms.peek().getPositionMatrix());
-					spawnParticle(context, wing.anim, v.x + camPos.x, v.y + camPos.y, v.z + camPos.z);
-					spawned++;
-					spawnAcc -= 1.0f;
-					spawn = spawnAcc >= 1.0f;
-				}
-				ms.pop();
+			for (int r : wing.roots) {
+				drawPart(wing.parts.get(r), ms);
 			}
 			ms.pop();
 		}
 		ms.pop();
 		d.drawer.flush();
+	}
+
+	private float fOpenNow;
+	private float fPhaseNow;
+
+	/** Рисует часть и все её дочерние (рука -> предплечье -> пальцы -> перепонки). */
+	private void drawPart(WingModels.Part p, MatrixStack ms) {
+		WingModels.Wing wing = fWing;
+		float t = fT;
+		float open = fOpenNow;
+		float phase = fPhaseNow;
+		float rank = p.rank >= 0 ? p.rank : Math.min(7, p.idx);
+		float pe;
+		if (wing.stagger > 0.0f) {
+			float den = Math.max(0.2f, 1.0f - rank * wing.stagger);
+			pe = smooth((open - rank * wing.stagger) / den);
+		} else {
+			pe = Math.min(1.15f, open);
+		}
+		float base;
+		if (!Float.isNaN(p.foldAng)) {
+			base = p.foldAng + (p.spread - p.foldAng) * pe;
+		} else {
+			base = p.folds ? p.spread * (wing.foldK + (1.0f - wing.foldK) * pe) : p.spread;
+		}
+
+		// Волна по крылу: части с большим lag отстают
+		float wave = 0.0f;
+		if (p.weight > 0.0f) {
+			wave = (float) Math.sin(phase - 0.6f - p.lag * 1.3f) * wing.flapAmp * wing.flexAmp * fAir
+					+ (float) Math.sin(t * wing.idleFreq - p.lag * 1.5f) * wing.idleAmp * 0.8f * fCalm;
+			wave *= p.weight;
+		}
+		float rot = base + wave;
+		float sc = 1.0f;
+		float alpha = wing.alpha * p.alpha;
+		float bobY = 0.0f;
+		float swingY = 0.0f;
+
+		if (p.flicker > 0.0f) {
+			float ph = p.idx * 1.7f;
+			float n = (float) (0.6 * Math.sin(t * 7.1f + ph) + 0.4 * Math.sin(t * 12.3f + ph * 1.7f));
+			if (wing.anim == WingModels.FIRE) {
+				rot += n * 3.2f * p.flicker * (1.0f + 0.8f * fRun + 0.4f * fAir);
+				sc = 1.0f + 0.05f * p.flicker * (float) Math.sin(t * 9.0f + ph * 1.3f) + 0.05f * fRun;
+			} else if (wing.anim == WingModels.ENERGY) {
+				float pulse = 0.65f + 0.35f * (0.5f + 0.5f * (float) Math.sin(t * 3.2f - p.idx * 0.9f));
+				float g = hash((int) Math.floor(t * 14.0f), p.idx);
+				alpha *= pulse * (g > 0.94f ? 0.35f : 1.0f);
+				rot += n * 0.6f;
+			} else if (wing.anim == WingModels.MECH) {
+				// Сопло: разгорается на бегу и в воздухе
+				sc = 0.55f + 0.5f * Math.min(1.0f, fRun * 0.7f + fAir) + 0.08f * (float) Math.sin(t * 40.0f + ph);
+			} else {
+				alpha *= 0.75f + 0.25f * (0.5f + 0.5f * (float) Math.sin(t * 5.0f + p.idx));
+			}
+		}
+		if (wing.anim == WingModels.CRYSTAL && p.bob == 0.0f) {
+			rot += 1.2f * (float) Math.sin(t * 5.0f + p.idx * 1.3f);
+		}
+		if (wing.anim == WingModels.BONE && p.weight > 0.0f) {
+			// Костяные слегка подрагивают и поскрипывают при движении
+			rot += 1.1f * (float) Math.sin(t * 31.0f + p.idx * 2.3f) * (0.25f + 0.75f * Math.max(fAir, fRun));
+		}
+		if (p.bob > 0.0f) {
+			bobY = p.bob * (float) Math.sin(t * 1.3f + p.lag) * (1.0f + 0.8f * fRun);
+			swingY = p.swing * (float) Math.sin(t * 1.1f + p.lag * 0.7f);
+		}
+
+		ms.push();
+		ms.translate(p.ox, p.oy + bobY, p.oz);
+		ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rot));
+		if (swingY != 0.0f) ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(swingY));
+		if (p.spin != 0.0f) ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(gear * p.spin));
+		ms.push();
+		if (sc != 1.0f) ms.scale(sc, sc, 1.0f);
+		if (p.squash) ms.scale(1.0f, 0.1f + 0.9f * clamp01(pe), 1.0f);
+		p.mesh.draw(ms, fDrawer, p.emissive ? 1.0f : fLight, alpha);
+		ms.pop();
+
+		if (fSpawn && fSpawned < 2 && p.tipX > 0.0f && rnd.nextInt(5) == 0) {
+			Vector3f v = new Vector3f(p.tipX * (0.7f + 0.3f * rnd.nextFloat()), p.tipY * 0.5f, 0.0f)
+					.mulPosition(ms.peek().getPositionMatrix());
+			spawnParticle(fCtx, wing.anim, v.x + fCam.x, v.y + fCam.y, v.z + fCam.z);
+			fSpawned++;
+			spawnAcc -= 1.0f;
+			fSpawn = spawnAcc >= 1.0f;
+		}
+		int[] kids = wing.children[p.idx];
+		for (int k : kids) {
+			drawPart(wing.parts.get(k), ms);
+		}
+		ms.pop();
 	}
 
 	/** Обёртка, чтобы не плодить локальные переменные в лямбдах. */
@@ -307,6 +376,8 @@ public class WingsModule extends Module {
 			case WingModels.MYSTIC -> 4.0f + 4.0f * air;
 			case WingModels.CRYSTAL -> 3.5f;
 			case WingModels.MECH -> 1.5f;
+			case WingModels.DRAGONFLY -> 3.0f;
+			case WingModels.BONE -> 2.5f;
 			default -> 0.0f;
 		};
 	}
@@ -333,6 +404,14 @@ public class WingsModule extends Module {
 				vy = -0.01;
 			}
 			case WingModels.MECH -> type = ParticleTypes.ELECTRIC_SPARK;
+			case WingModels.DRAGONFLY -> {
+				type = ParticleTypes.END_ROD;
+				vy = -0.004;
+			}
+			case WingModels.BONE -> {
+				type = ParticleTypes.SOUL;
+				vy = 0.006;
+			}
 			default -> {
 				return;
 			}
