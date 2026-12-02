@@ -3,7 +3,6 @@ package com.flyvisual.mixin;
 import com.flyvisual.gui.IntroFx;
 import com.flyvisual.gui.OverlaySync;
 import com.flyvisual.module.impl.LiveSplashModule;
-import com.flyvisual.gui.SilverIntro;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.SplashOverlay;
@@ -37,8 +36,6 @@ public class SplashOverlayMixin {
 
 	@Unique
 	private IntroFx flyvisual$fx = new IntroFx();
-	@Unique
-	private SilverIntro flyvisual$silver = new SilverIntro();
 	/** Виртуальные часы анимации: во время загрузки кадры идут рывками, и один долгий кадр не должен «перепрыгивать» анимацию. */
 	@Unique
 	private float flyvisual$clock;
@@ -69,7 +66,7 @@ public class SplashOverlayMixin {
 			target = "Lnet/minecraft/client/gui/DrawContext;drawTexture(Lnet/minecraft/util/Identifier;IIIIFFIIII)V"), require = 0)
 	private void flyvisual$noLogo(DrawContext ctx, net.minecraft.util.Identifier id, int x, int y, int w, int h,
 								  float u, float v, int rw, int rh, int tw, int th) {
-		if (!com.flyvisual.module.impl.ThemeSwitch.splashActive()) {
+		if (!LiveSplashModule.active()) {
 			ctx.drawTexture(id, x, y, w, h, u, v, rw, rh, tw, th);
 		}
 	}
@@ -78,7 +75,7 @@ public class SplashOverlayMixin {
 	@Redirect(method = "render(Lnet/minecraft/client/gui/DrawContext;IIF)V", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/DrawContext;fill(Lnet/minecraft/client/render/RenderLayer;IIIII)V"), require = 0)
 	private void flyvisual$noBackground(DrawContext ctx, RenderLayer layer, int x1, int y1, int x2, int y2, int color) {
-		if (!com.flyvisual.module.impl.ThemeSwitch.splashActive()) {
+		if (!LiveSplashModule.active()) {
 			ctx.fill(layer, x1, y1, x2, y2, color);
 		}
 	}
@@ -87,7 +84,7 @@ public class SplashOverlayMixin {
 	@Redirect(method = "render(Lnet/minecraft/client/gui/DrawContext;IIF)V", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/DrawContext;fill(Lnet/minecraft/client/render/RenderLayer;IIIIII)V"), require = 0)
 	private void flyvisual$noBackgroundZ(DrawContext ctx, RenderLayer layer, int x1, int y1, int x2, int y2, int z, int color) {
-		if (!com.flyvisual.module.impl.ThemeSwitch.splashActive()) {
+		if (!LiveSplashModule.active()) {
 			ctx.fill(layer, x1, y1, x2, y2, z, color);
 		}
 	}
@@ -96,7 +93,7 @@ public class SplashOverlayMixin {
 	@Inject(method = "renderProgressBar(Lnet/minecraft/client/gui/DrawContext;IIIIF)V", at = @At("HEAD"),
 			cancellable = true, require = 0)
 	private void flyvisual$noBar(DrawContext ctx, int minX, int minY, int maxX, int maxY, float opacity, CallbackInfo ci) {
-		if (com.flyvisual.module.impl.ThemeSwitch.splashActive()) ci.cancel();
+		if (LiveSplashModule.active()) ci.cancel();
 	}
 
 	/**
@@ -105,7 +102,7 @@ public class SplashOverlayMixin {
 	 */
 	@Inject(method = "render(Lnet/minecraft/client/gui/DrawContext;IIF)V", at = @At("HEAD"), require = 0)
 	private void flyvisual$hold(DrawContext ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-		if (!com.flyvisual.module.impl.ThemeSwitch.splashActive()) return;
+		if (!LiveSplashModule.active()) return;
 		flyvisual$tickClock();
 		if (reloadCompleteTime > -1L) {
 			if (flyvisual$triggerClock < 0.0f && flyvisual$clock >= LiveSplashModule.minSeconds()) {
@@ -125,7 +122,7 @@ public class SplashOverlayMixin {
 	/** В конце кадра рисуем анимацию поверх всего ванильного. */
 	@Inject(method = "render(Lnet/minecraft/client/gui/DrawContext;IIF)V", at = @At("RETURN"), require = 0)
 	private void flyvisual$draw(DrawContext ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-		if (!com.flyvisual.module.impl.ThemeSwitch.splashActive()) return;
+		if (!LiveSplashModule.active()) return;
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc == null || mc.getWindow() == null) return;
 
@@ -138,13 +135,9 @@ public class SplashOverlayMixin {
 		float s = MathHelper.clamp(Math.min(w / 400.0f, h / 230.0f), 0.6f, 1.7f);
 		float p = progress < 0.0f ? 0.0f : (progress > 1.0f ? 1.0f : progress);
 		// При перезагрузке (ресурспак, F3+T) под заставкой видна игра: чернота появляется плавно
-		if (com.flyvisual.module.impl.ThemeSwitch.silver()) {
-			flyvisual$silver.draw(ctx.getMatrices(), w, h, ti, trigger, s, p, reloading ? 0.35f : 0.0f);
-		} else {
-			flyvisual$fx.setFadeIn(reloading ? 0.35f : 0.0f);
-			flyvisual$fx.setChime(LiveSplashModule.chime());
-			flyvisual$fx.draw(ctx.getMatrices(), w, h, ti, trigger, s, p);
-		}
+		flyvisual$fx.setFadeIn(reloading ? 0.35f : 0.0f);
+		flyvisual$fx.setChime(LiveSplashModule.chime());
+		flyvisual$fx.draw(ctx.getMatrices(), w, h, ti, trigger, s, p);
 
 		// В момент вспышки сообщаем меню, что можно проявляться
 		if (!flyvisual$revealSent && trigger < 1.0e8f && ti >= trigger + IntroFx.BOOM) {
