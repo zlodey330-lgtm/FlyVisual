@@ -65,6 +65,8 @@
 		"FpsSignMixin",
 		"FpsWorldRendererMixin",
 		"FramerateLimitMixin",
+		"ClickableWidgetFontMixin",
+		"ScreenTitleFontMixin",
 		"SourceAudioMixin",
 		"StaticSoundAudioMixin",
 		"WorldWeatherMixin",

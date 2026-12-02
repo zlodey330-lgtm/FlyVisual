@@ -23,6 +23,11 @@ public class MinecraftClientMixin {
 				return module.createScreen();
 			}
 		}
+		// Тема «Серебро»: своё серое главное меню
+		if (screen != null && screen.getClass() == TitleScreen.class && com.flyvisual.module.impl.ThemeSwitch.silver()
+				&& !com.flyvisual.gui.SilverTitleScreen.failed) {
+			return new com.flyvisual.gui.SilverTitleScreen();
+		}
 		// Новое главное меню вместо ванильного (если оно не отключилось из-за ошибки)
 		if (screen != null && screen.getClass() == TitleScreen.class
 				&& !com.flyvisual.gui.FlyTitleScreen.failed) {

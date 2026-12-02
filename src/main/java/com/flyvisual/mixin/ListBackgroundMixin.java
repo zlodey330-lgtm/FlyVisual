@@ -19,7 +19,7 @@ public class ListBackgroundMixin {
 	private void flyvisual$glass(DrawContext ctx, Identifier tex, int x, int y, float u, float v, int w, int h, int tw, int th) {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc != null && mc.world == null) {
-			ctx.fill(x, y, x + w, y + h, 0x70070412);
+			ctx.fill(x, y, x + w, y + h, com.flyvisual.module.impl.ThemeSwitch.silver() ? 0x70101113 : 0x70070412);
 		} else {
 			ctx.drawTexture(tex, x, y, u, v, w, h, tw, th);
 		}

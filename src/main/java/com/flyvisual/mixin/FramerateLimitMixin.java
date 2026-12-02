@@ -21,6 +21,12 @@ public class FramerateLimitMixin {
 	private void flyvisual$fullFps(CallbackInfoReturnable<Integer> cir) {
 		MinecraftClient client = MinecraftClient.getInstance();
 		Screen screen = client.currentScreen;
+		// Заставка загрузки: ваниль на ней ограничивает 60 кадров, из-за чего она казалась рваной (в меню анимация шла на полной частоте)
+		if (client.getOverlay() instanceof net.minecraft.client.gui.screen.SplashOverlay
+				&& com.flyvisual.module.impl.ThemeSwitch.splashActive()) {
+			cir.setReturnValue(client.options.getMaxFps().getValue());
+			return;
+		}
 		if (screen != null && screen.getClass().getName().startsWith("com.flyvisual.gui.")) {
 			cir.setReturnValue(client.options.getMaxFps().getValue());
 		}

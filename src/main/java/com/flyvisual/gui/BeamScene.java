@@ -7,7 +7,7 @@ import static com.flyvisual.gui.QuadBatch.col;
 
 /**
  * Живой фиолетовый фон: два мягких луча света, которые медленно качаются, пылинки (внутри луча они ярче),
- * мерцающие звёзды, большие размытые огоньки внизу и редкие падающие звёзды. Слои чуть сдвигаются за мышкой.
+ * мерцающие звёзды, большие размытые огоньки внизу и редкие падающие звёзды. Фон не реагирует на мышь.
  * Всё рисуется пакетом, примерно за три вызова на кадр.
  */
 public final class BeamScene {
@@ -44,14 +44,20 @@ public final class BeamScene {
 
 	/** Рисует фон; время считается само, поэтому анимация не сбрасывается при смене экрана. */
 	public static void drawAuto(DrawContext ctx, int w, int h, int mx, int my) {
-		draw(ctx, w, h, (System.nanoTime() - START) / 1.0e9f, mx, my);
+		float t = (System.nanoTime() - START) / 1.0e9f;
+		if (com.flyvisual.module.impl.ThemeSwitch.silver()) {
+			SilverBackground.draw(ctx, w, h, t);
+			return;
+		}
+		draw(ctx, w, h, t, mx, my);
 	}
 
 	public static void draw(DrawContext ctx, int w, int h, float t, int mx, int my) {
 		trackFrame();
 		float k = h / 540.0f;
-		float px = (mx - w * 0.5f) / w;
-		float py = (my - h * 0.5f) / h;
+		// Фон больше не следует за мышью
+		float px = 0.0f;
+		float py = 0.0f;
 
 		FX.setTint(TitleTheme.matrix());
 		FX.begin(ctx.getMatrices());
@@ -88,8 +94,8 @@ public final class BeamScene {
 			float flicker = 0.85f + 0.15f * (float) Math.sin(t * 2.1f);
 			FX.star(sx, sy, h * 0.085f * flicker, col(0.75f, 0xFFFFFF));
 
-			// Объёмная 3D-сцена: парящие кристаллы в перспективе
-			Crystals3D.draw(FX, w, h, t, px, py, quality());
+			// Объёмная сцена: светящиеся сферы с кольцами на разной глубине
+			Orbs3D.draw(FX, w, h, t, quality());
 
 			// Звёзды: мерцают и смещаются за мышкой
 			int stars = quality() >= 12 ? 130 : 70;
