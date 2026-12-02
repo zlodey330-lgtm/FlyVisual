@@ -3,6 +3,7 @@ package com.flyvisual.module.impl;
 import com.flyvisual.module.DoubleSetting;
 import com.flyvisual.module.Module;
 import com.flyvisual.util.BackpackModels;
+import com.flyvisual.util.CosmeticAnchor;
 import com.flyvisual.util.Draw3d;
 import com.flyvisual.util.VoxelPart;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -22,6 +23,9 @@ public class BackpackModule extends Module {
 	private final DoubleSetting size = addSetting("Backpack size", 1.0, 0.6, 1.5, 0.1);
 
 	private final Draw3d solid = new Draw3d(false);
+	private long lastNanos = System.nanoTime();
+	private float lean;
+	private float bounce;
 
 	public BackpackModule() {
 		super("Backpack", "A backpack on your back");
@@ -53,7 +57,7 @@ public class BackpackModule extends Module {
 		float td = context.tickDelta();
 		Vec3d pp = player.getLerpedPos(td);
 		float bodyYaw = MathHelper.lerpAngleDegrees(td, player.prevBodyYaw, player.bodyYaw);
-		boolean sneak = player.isInSneakingPose();
+		boolean sneak = CosmeticAnchor.crouching(player);
 
 		BlockPos bp = BlockPos.ofFloored(pp.x, pp.y + 1.1, pp.z);
 		int sky = context.world().getLightLevel(LightType.SKY, bp);
@@ -63,17 +67,30 @@ public class BackpackModule extends Module {
 
 		VoxelPart part = BackpackModels.get(kind.getInt());
 		Vec3d cam = context.camera().getPos();
+
+		// Лёгкая физика: рюкзак отклоняется назад при разгоне, подпрыгивает при прыжке и качается в такт шагам
+		float dt = Math.min(0.1f, (System.nanoTime() - lastNanos) / 1.0e9f);
+		lastNanos = System.nanoTime();
+		Vec3d vel = player.getVelocity();
+		float horiz = (float) Math.hypot(vel.x, vel.z);
+		float limb = player.limbAnimator.getPos(td);
+		float targetLean = Math.min(8.0f, horiz * 26.0f) + (player.isOnGround() ? 0.0f : -3.0f);
+		float targetBounce = (float) MathHelper.clamp(vel.y * 0.12, -0.04, 0.05);
+		lean += (targetLean - lean) * Math.min(1.0f, dt * 9.0f);
+		bounce += (targetBounce - bounce) * Math.min(1.0f, dt * 12.0f);
+		float step = (float) Math.sin(limb * 0.6662f) * Math.min(1.0f, horiz * 6.0f);
+
 		matrices.push();
 		matrices.translate(pp.x - cam.x, pp.y - cam.y, pp.z - cam.z);
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
-		if (sneak) {
-			// Тело наклоняется вперёд вокруг бёдер
-			matrices.translate(0.0, 0.65, 0.0);
-			matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(28.0f));
-			matrices.translate(0.0, 0.475, -0.125);
-		} else {
-			matrices.translate(0.0, 1.125, -0.125);
-		}
+		CosmeticAnchor.body(matrices, sneak);
+		// Старые модели подогнаны под чуть более высокий центр груди
+		matrices.translate(0.0, CosmeticAnchor.LEGACY_UP + bounce, 0.0);
+		// Качание вокруг верхней лямки: отклонение назад и лёгкий крен в такт шагам
+		matrices.translate(0.0, 0.3, 0.0);
+		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-lean * 0.6f));
+		matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(step * 2.5f));
+		matrices.translate(0.0, -0.3, 0.0);
 		float s = size.getFloat();
 		matrices.scale(s, s, s);
 		part.draw(matrices, solid, light, 1.0f);

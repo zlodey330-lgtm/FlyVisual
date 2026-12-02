@@ -3,6 +3,7 @@ package com.flyvisual.module.impl;
 import com.flyvisual.module.DoubleSetting;
 import com.flyvisual.module.Module;
 import com.flyvisual.util.Draw3d;
+import com.flyvisual.util.CosmeticAnchor;
 import com.flyvisual.util.WingModels;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -219,11 +220,10 @@ public class WingsModule extends Module {
 		ms.push();
 		ms.translate(pp.x - cam.x, pp.y - cam.y, pp.z - cam.z);
 		ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
-		// Приседание: плавно (sneakF), а не скачком
-		ms.translate(0.0, 0.65 * sneakF, 0.0);
-		ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(28.0f * sneakF));
-		// Крепление отодвинуто от спины, чтобы крылья не проходили сквозь тело и броню
-		ms.translate(0.0, 1.125 - 0.65 * sneakF, -0.125 - 0.05 - wing.back);
+		// Привязка к корпусу по настоящим числам модели (в приседе тело опускается и наклоняется вокруг плеч)
+		CosmeticAnchor.body(ms, CosmeticAnchor.crouching(player));
+		// Старый вид подогнан под чуть более высокий центр груди; отступ от спины, чтобы крылья не проходили сквозь тело
+		ms.translate(0.0, CosmeticAnchor.LEGACY_UP, -0.05 - wing.back);
 
 		fT = t;
 		fWing = wing;

@@ -95,7 +95,7 @@ public class MaskModule extends Module {
 
 		Vec3d cam = context.camera().getPos();
 		matrices.push();
-		matrices.translate(pp.x - cam.x, pp.y + eye - 0.07 - cam.y, pp.z - cam.z);
+		matrices.translate(pp.x - cam.x, pp.y + com.flyvisual.util.CosmeticAnchor.headCenter(player, eye) - 0.09 - cam.y, pp.z - cam.z);
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-headYaw));
 		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));
 

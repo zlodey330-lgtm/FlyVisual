@@ -68,7 +68,7 @@ public class HatModule extends Module {
 		Vec3d cam = context.camera().getPos();
 		matrices.push();
 		// Центр головы, потом поворот головы, потом вверх к макушке
-		matrices.translate(pp.x - cam.x, pp.y + eye + 0.03 - cam.y, pp.z - cam.z);
+		matrices.translate(pp.x - cam.x, pp.y + com.flyvisual.util.CosmeticAnchor.headCenter(player, eye) + 0.01 - cam.y, pp.z - cam.z);
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-headYaw));
 		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));
 		matrices.translate(0.0, 0.25 + lift.get(), 0.0);
