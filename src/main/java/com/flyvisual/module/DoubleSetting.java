@@ -3,6 +3,7 @@ package com.flyvisual.module;
 import com.flyvisual.config.FlyConfig;
 
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 /**
  * Настройка модуля: ползунок, переключатель Вкл/Выкл или выбор из списка.
@@ -19,6 +20,7 @@ public class DoubleSetting {
 	private double value;
 	private final double def;
 	private Runnable action;
+	private BooleanSupplier visible;
 
 	public DoubleSetting(String moduleName, String name, double def, double min, double max, double step) {
 		this(moduleName, name, def, min, max, step, false, null);
@@ -49,6 +51,20 @@ public class DoubleSetting {
 		DoubleSetting b = new DoubleSetting(moduleName, name, 0.0, 0.0, 1.0, 1.0, false, null);
 		b.action = action;
 		return b;
+	}
+
+	/** Показывать настройку в меню только пока условие выполняется (например, настройки выбранного сезона). */
+	public DoubleSetting visibleWhen(BooleanSupplier condition) {
+		this.visible = condition;
+		return this;
+	}
+
+	public boolean isConditional() {
+		return visible != null;
+	}
+
+	public boolean isVisible() {
+		return visible == null || visible.getAsBoolean();
 	}
 
 	public boolean isButton() {

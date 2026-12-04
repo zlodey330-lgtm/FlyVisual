@@ -325,7 +325,7 @@ public class FlyMenuScreen extends Screen {
 	/** Насколько можно прокрутить список настроек (если он не помещается в панель). */
 	private int settingsMaxScroll() {
 		if (selected == null) return 0;
-		int total = headerH() + selected.getSettings().size() * ROW_H;
+		int total = headerH() + selected.getVisibleSettings().size() * ROW_H;
 		return Math.max(0, total - (gy2() - settingsTop()) + 2);
 	}
 
@@ -903,7 +903,7 @@ public class FlyMenuScreen extends Screen {
 			return;
 		}
 
-		List<DoubleSetting> settings = selected.getSettings();
+		List<DoubleSetting> settings = selected.getVisibleSettings();
 		if (settings.isEmpty()) {
 			text(ctx, "Настроек нет, только вкл/выкл", px1 + 8, settingsTop() + 4, MenuStyles.textDim());
 			return;
@@ -1662,10 +1662,16 @@ public class FlyMenuScreen extends Screen {
 		if (it.kind == SearchEngine.KIND_SETTING) {
 			descLineCount();
 			int visible = gy2() - settingsTop();
-			int want = headerH() + it.b * ROW_H - (visible - ROW_H) / 2;
+			int visIdx = it.b;
+			if (it.b >= 0 && it.b < m.getSettings().size()) {
+				DoubleSetting target = m.getSettings().get(it.b);
+				m.revealSetting(target);
+				visIdx = Math.max(0, m.getVisibleSettings().indexOf(target));
+			}
+			int want = headerH() + visIdx * ROW_H - (visible - ROW_H) / 2;
 			settingsScroll = Math.max(0, Math.min(settingsMaxScroll(), want));
 			flashSetMod = m.getName();
-			flashSetIdx = it.b;
+			flashSetIdx = visIdx;
 			flashSetT = 1.0f;
 		}
 	}
@@ -1849,7 +1855,7 @@ public class FlyMenuScreen extends Screen {
 
 		// Настройки выбранного модуля
 		if (button == 0 && selected != null && mouseX >= px1() && mouseX < px2()) {
-			List<DoubleSetting> settings = selected.getSettings();
+			List<DoubleSetting> settings = selected.getVisibleSettings();
 			if (selected instanceof RecordingModule rec) {
 				int hy = settingsTop() - settingsScroll;
 				boolean inView = mouseY >= settingsTop() - 3 && mouseY < gy2();

@@ -10,24 +10,30 @@ import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.PostEffectPass;
 import net.minecraft.client.gl.PostEffectProcessor;
 import net.minecraft.client.gl.JsonEffectShaderProgram;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /**
  * Сезоны и погода (только на твоём клиенте).
  * <p>
  * Работает в двух слоях, которые не зависят друг от друга:
- * 1) собственные эффекты: частицы (снег, листья, лепестки, дождь, блики), вихри ветра, снежный покров, лужи,
- * брызги, звуки, туман, цвет травы и листвы. Работают без шейдеров;
+ * 1) собственные эффекты: частицы (снег, листья, лепестки, дождь, лучи, светлячки), вихри ветра, снежный покров,
+ * лужи, всплески, звуки, туман, цвет травы и листвы. Рисуются спрайтами, шейдеры не нужны;
  * 2) шейдер: цветокоррекция сезона поверх картинки (можно выключить галочкой «Шейдер»).
- * Сезоны переключаются плавно: у каждого сезона есть «вес», который постепенно меняется.
+ * Сезоны переключаются плавно: у каждого сезона есть «вес», который меняется по плавной кривой, старые эффекты
+ * растворяются, новые проявляются. Цвет блоков обновляется постепенно (без перезагрузки мира).
+ * У каждого сезона свои настройки: выбери сезон и нажми кнопку «Настроить …» внизу списка.
  */
 public final class WeatherModule extends Module {
 	private static final Logger LOGGER = LoggerFactory.getLogger("FlyVisual/Weather");
@@ -37,6 +43,10 @@ public final class WeatherModule extends Module {
 	private static final String[] AUTUMN_PAL = {"Смешанная", "Жёлтая", "Оранжевая", "Красная"};
 	private static final String[] SPRING_PAL = {"Сакура", "Белые", "Смешанные"};
 	private static final String[] RAIN_TYPE = {"Лёгкий дождь", "Обычный дождь", "Ливень"};
+	private static final String[] OPEN_NAMES = {"Настроить весну", "Настроить лето", "Настроить осень",
+			"Настроить зиму", "Настроить дождь"};
+	private static final String[] CLOSE_NAMES = {"Скрыть настройки весны", "Скрыть настройки лета",
+			"Скрыть настройки осени", "Скрыть настройки зимы", "Скрыть настройки дождя"};
 
 	private static final float[] QRANGE = {0.6f, 0.8f, 1.0f, 1.1f};
 	private static final float[] QGROUND = {0.6f, 0.8f, 1.0f, 1.2f};
@@ -55,13 +65,19 @@ public final class WeatherModule extends Module {
 	private static final float[] SAT = {1.12f, 1.18f, 1.08f, 0.82f, 0.80f};
 	private static final float[] VIG = {0.05f, 0.05f, 0.18f, 0.12f, 0.22f};
 
-	// ---- общие настройки (первые две оставлены как были, чтобы сохранённый конфиг не потерялся) ----
+	// Сколько колонок чанков помечается на обновление за тик при смене цвета блоков
+	private static final int SWEEP_PER_TICK = 3;
+
+	private int openSeason = -1;
+	private int lastMode = -1;
+	private final Map<DoubleSetting, Integer> groupOf = new HashMap<>();
+
+	// ---- общие настройки (имена оставлены как были, чтобы сохранённый конфиг не потерялся) ----
 	private final DoubleSetting mode = addChoice("Season / Weather", 1, MODES);
 	private final DoubleSetting shader = addToggle("Shader", true);
 	private final DoubleSetting shaderStrength = addSetting("Shader strength", 1.0, 0.0, 1.5, 0.05);
 	private final DoubleSetting quality = addChoice("Weather quality", 2, QUALITY);
 	private final DoubleSetting ownEffects = addToggle("Own effects", true);
-	private final DoubleSetting effectRange = addSetting("Effect range", 32.0, 16.0, 64.0, 4.0);
 	private final DoubleSetting effectDensity = addSetting("Effect density", 1.0, 0.2, 2.0, 0.1);
 	private final DoubleSetting changeTime = addSetting("Season change time", 20.0, 2.0, 300.0, 1.0);
 	private final DoubleSetting autoSeasons = addToggle("Auto seasons", false);
@@ -77,42 +93,75 @@ public final class WeatherModule extends Module {
 	private final DoubleSetting groundFx = addToggle("Ground effects", true);
 	private final DoubleSetting groundRange = addSetting("Ground range", 20.0, 8.0, 32.0, 2.0);
 
-	// ---- зима ----
-	private final DoubleSetting snowAmount = addSetting("Snow amount", 1.0, 0.0, 2.0, 0.1);
-	private final DoubleSetting snowSize = addSetting("Snow flake size", 1.0, 0.5, 2.0, 0.1);
-	private final DoubleSetting snowCover = addSetting("Snow cover", 0.85, 0.1, 1.0, 0.05);
-	private final DoubleSetting freezeTime = addSetting("Freeze time", 60.0, 5.0, 600.0, 5.0);
-	private final DoubleSetting blizzardOn = addToggle("Blizzard", false);
-	private final DoubleSetting blizzardDensity = addSetting("Blizzard density", 2.5, 1.0, 4.0, 0.5);
-
-	// ---- осень ----
-	private final DoubleSetting leafAmount = addSetting("Leaf amount", 1.0, 0.0, 2.0, 0.1);
-	private final DoubleSetting leafSpeed = addSetting("Leaf fall speed", 1.0, 0.3, 2.0, 0.1);
-	private final DoubleSetting leafSpin = addSetting("Leaf spin", 1.0, 0.0, 2.0, 0.1);
-	private final DoubleSetting leafPalette = addChoice("Leaf palette", 0, AUTUMN_PAL);
-	private final DoubleSetting autumnStrength = addSetting("Autumn color strength", 0.85, 0.0, 1.0, 0.05);
-	private final DoubleSetting leafVortices = addToggle("Leaf vortices", true);
+	// ---- кнопки «Настроить …» (по одной на сезон, видна только у выбранного) ----
+	private final DoubleSetting[] openButtons = new DoubleSetting[5];
+	private final DoubleSetting[] closeButtons = new DoubleSetting[5];
 
 	// ---- весна ----
-	private final DoubleSetting petalAmount = addSetting("Petal amount", 1.0, 0.0, 2.0, 0.1);
-	private final DoubleSetting petalPalette = addChoice("Petal palette", 0, SPRING_PAL);
-	private final DoubleSetting bloomStrength = addSetting("Bloom strength", 0.7, 0.0, 1.0, 0.05);
+	private final DoubleSetting petalAmount;
+	private final DoubleSetting petalSpeed;
+	private final DoubleSetting petalSize;
+	private final DoubleSetting petalSpin;
+	private final DoubleSetting petalPalette;
+	private final DoubleSetting bloomStrength;
+	private final DoubleSetting springIntensity;
+	private final DoubleSetting springRange;
+	private final DoubleSetting petalSwirls;
+	private final DoubleSetting pollen;
 
 	// ---- лето ----
-	private final DoubleSetting sunMotes = addSetting("Sun motes", 1.0, 0.0, 2.0, 0.1);
-	private final DoubleSetting lushStrength = addSetting("Lush green strength", 0.6, 0.0, 1.0, 0.05);
+	private final DoubleSetting sunMotes;
+	private final DoubleSetting moteSize;
+	private final DoubleSetting summerSpeed;
+	private final DoubleSetting summerIntensity;
+	private final DoubleSetting summerRange;
+	private final DoubleSetting sunRays;
+	private final DoubleSetting sunRaysStrength;
+	private final DoubleSetting dandelions;
+	private final DoubleSetting fireflies;
+	private final DoubleSetting lushStrength;
+
+	// ---- осень ----
+	private final DoubleSetting leafAmount;
+	private final DoubleSetting leafSpeed;
+	private final DoubleSetting leafSize;
+	private final DoubleSetting leafSpin;
+	private final DoubleSetting leafPalette;
+	private final DoubleSetting autumnStrength;
+	private final DoubleSetting leafVortices;
+	private final DoubleSetting autumnIntensity;
+	private final DoubleSetting autumnRange;
+	private final DoubleSetting leafLitter;
+
+	// ---- зима ----
+	private final DoubleSetting snowAmount;
+	private final DoubleSetting snowSpeed;
+	private final DoubleSetting snowSize;
+	private final DoubleSetting snowCover;
+	private final DoubleSetting freezeTime;
+	private final DoubleSetting blizzardOn;
+	private final DoubleSetting blizzardDensity;
+	private final DoubleSetting winterIntensity;
+	private final DoubleSetting winterRange;
+	private final DoubleSetting snowSparkle;
 
 	// ---- дождь ----
-	private final DoubleSetting rainType = addChoice("Rain type", 1, RAIN_TYPE);
-	private final DoubleSetting rainAmount = addSetting("Rain amount", 1.0, 0.3, 2.0, 0.1);
-	private final DoubleSetting rainSplashes = addToggle("Rain splashes", true);
-	private final DoubleSetting puddles = addToggle("Puddles", true);
-	private final DoubleSetting puddleSize = addSetting("Puddle size", 1.0, 0.5, 2.0, 0.1);
-	private final DoubleSetting puddleTime = addSetting("Puddle time", 25.0, 5.0, 120.0, 5.0);
-	private final DoubleSetting stepSplashes = addToggle("Step splashes", true);
-	private final DoubleSetting rainSlant = addSetting("Rain slant", 1.0, 0.0, 2.0, 0.1);
+	private final DoubleSetting rainType;
+	private final DoubleSetting rainAmount;
+	private final DoubleSetting rainSpeed;
+	private final DoubleSetting rainDropSize;
+	private final DoubleSetting rainSplashes;
+	private final DoubleSetting puddles;
+	private final DoubleSetting puddleSize;
+	private final DoubleSetting puddleTime;
+	private final DoubleSetting stepSplashes;
+	private final DoubleSetting rainSlant;
+	private final DoubleSetting rainIntensity;
+	private final DoubleSetting rainRange;
+	private final DoubleSetting puddleReflections;
 
 	// ---- состояние ----
+	private final float[] raw = new float[5];
 	private final float[] w = new float[5];
 	private float frost;
 	private float groundSnow;
@@ -133,12 +182,18 @@ public final class WeatherModule extends Module {
 	private boolean fxFailed;
 	private boolean fxWasOn;
 
-	// Цвет травы и листвы: «снимок» значений, по которому построена текущая картинка мира
+	// Цвет травы и листвы: «снимок» значений, по которому строятся чанки
 	private final float[] snapW = new float[5];
 	private volatile float snapFrost;
 	private volatile boolean colorsActive;
 	private int colorKey;
 	private long lastReload = -1000L;
+	// Постепенное обновление чанков (вместо полной перезагрузки мира)
+	private int sweepPos = -1;
+	private int sweepCx;
+	private int sweepCz;
+	private int sweepRadius2;
+	private static int[] sweepOrder;
 
 	// Шейдер
 	private PostEffectProcessor processor;
@@ -148,8 +203,90 @@ public final class WeatherModule extends Module {
 	private Field passesField;
 	private boolean passesLookedUp;
 
+	/** Привязывает настройку к сезону: она видна, только когда этот сезон выбран и раскрыт кнопкой «Настроить …». */
+	private DoubleSetting sv(int season, DoubleSetting s) {
+		groupOf.put(s, season);
+		return s.visibleWhen(() -> openSeason == season && mode.getInt() == season);
+	}
+
+	private void addSeasonButtons(int season) {
+		openButtons[season] = addButton(OPEN_NAMES[season], () -> openSeason = season)
+				.visibleWhen(() -> mode.getInt() == season && openSeason != season);
+		closeButtons[season] = addButton(CLOSE_NAMES[season], () -> openSeason = -1)
+				.visibleWhen(() -> mode.getInt() == season && openSeason == season);
+	}
+
 	public WeatherModule() {
 		super("Weather", "Seasons and weather: snow, leaves, petals, rain, puddles, wind and smooth season changes");
+
+		// весна (0)
+		addSeasonButtons(0);
+		petalAmount = sv(0, addSetting("Petal amount", 1.0, 0.0, 2.0, 0.1));
+		petalSpeed = sv(0, addSetting("Petal speed", 1.0, 0.3, 2.0, 0.1));
+		petalSize = sv(0, addSetting("Petal size", 1.0, 0.5, 2.0, 0.1));
+		petalSpin = sv(0, addSetting("Petal spin", 1.0, 0.0, 2.0, 0.1));
+		petalPalette = sv(0, addChoice("Petal palette", 0, SPRING_PAL));
+		bloomStrength = sv(0, addSetting("Bloom strength", 0.7, 0.0, 1.0, 0.05));
+		springIntensity = sv(0, addSetting("Spring intensity", 1.0, 0.3, 1.5, 0.05));
+		springRange = sv(0, addSetting("Spring range", 32.0, 12.0, 64.0, 4.0));
+		petalSwirls = sv(0, addToggle("Petal swirls", true));
+		pollen = sv(0, addToggle("Pollen", true));
+
+		// лето (1)
+		addSeasonButtons(1);
+		sunMotes = sv(1, addSetting("Sun motes", 1.0, 0.0, 2.0, 0.1));
+		moteSize = sv(1, addSetting("Mote size", 1.0, 0.5, 2.0, 0.1));
+		summerSpeed = sv(1, addSetting("Summer speed", 1.0, 0.3, 2.0, 0.1));
+		summerIntensity = sv(1, addSetting("Summer intensity", 1.0, 0.3, 1.5, 0.05));
+		summerRange = sv(1, addSetting("Summer range", 32.0, 12.0, 64.0, 4.0));
+		sunRays = sv(1, addToggle("Sun rays", true));
+		sunRaysStrength = sv(1, addSetting("Sun rays strength", 1.0, 0.2, 2.0, 0.1));
+		dandelions = sv(1, addToggle("Dandelion seeds", true));
+		fireflies = sv(1, addToggle("Fireflies", true));
+		lushStrength = sv(1, addSetting("Lush green strength", 0.6, 0.0, 1.0, 0.05));
+
+		// осень (2)
+		addSeasonButtons(2);
+		leafAmount = sv(2, addSetting("Leaf amount", 1.0, 0.0, 2.0, 0.1));
+		leafSpeed = sv(2, addSetting("Leaf fall speed", 1.0, 0.3, 2.0, 0.1));
+		leafSize = sv(2, addSetting("Leaf size", 1.0, 0.5, 2.0, 0.1));
+		leafSpin = sv(2, addSetting("Leaf spin", 1.0, 0.0, 2.0, 0.1));
+		leafPalette = sv(2, addChoice("Leaf palette", 0, AUTUMN_PAL));
+		autumnStrength = sv(2, addSetting("Autumn color strength", 0.85, 0.0, 1.0, 0.05));
+		leafVortices = sv(2, addToggle("Leaf vortices", true));
+		autumnIntensity = sv(2, addSetting("Autumn intensity", 1.0, 0.3, 1.5, 0.05));
+		autumnRange = sv(2, addSetting("Autumn range", 32.0, 12.0, 64.0, 4.0));
+		leafLitter = sv(2, addToggle("Leaf litter", true));
+
+		// зима (3)
+		addSeasonButtons(3);
+		snowAmount = sv(3, addSetting("Snow amount", 1.0, 0.0, 2.0, 0.1));
+		snowSpeed = sv(3, addSetting("Snow fall speed", 1.0, 0.3, 2.0, 0.1));
+		snowSize = sv(3, addSetting("Snow flake size", 1.0, 0.5, 2.0, 0.1));
+		snowCover = sv(3, addSetting("Snow cover", 0.85, 0.1, 1.0, 0.05));
+		freezeTime = sv(3, addSetting("Freeze time", 60.0, 5.0, 600.0, 5.0));
+		blizzardOn = sv(3, addToggle("Blizzard", false));
+		blizzardDensity = sv(3, addSetting("Blizzard density", 2.5, 1.0, 4.0, 0.5));
+		winterIntensity = sv(3, addSetting("Winter intensity", 1.0, 0.3, 1.5, 0.05));
+		winterRange = sv(3, addSetting("Winter range", 32.0, 12.0, 64.0, 4.0));
+		snowSparkle = sv(3, addToggle("Snow sparkle", true));
+
+		// дождь (4)
+		addSeasonButtons(4);
+		rainType = sv(4, addChoice("Rain type", 1, RAIN_TYPE));
+		rainAmount = sv(4, addSetting("Rain amount", 1.0, 0.3, 2.0, 0.1));
+		rainSpeed = sv(4, addSetting("Rain speed", 1.0, 0.5, 1.6, 0.05));
+		rainDropSize = sv(4, addSetting("Rain drop size", 1.0, 0.5, 2.0, 0.1));
+		rainSplashes = sv(4, addToggle("Rain splashes", true));
+		puddles = sv(4, addToggle("Puddles", true));
+		puddleSize = sv(4, addSetting("Puddle size", 1.0, 0.5, 2.0, 0.1));
+		puddleTime = sv(4, addSetting("Puddle time", 25.0, 5.0, 120.0, 5.0));
+		stepSplashes = sv(4, addToggle("Step splashes", true));
+		rainSlant = sv(4, addSetting("Rain slant", 1.0, 0.0, 2.0, 0.1));
+		rainIntensity = sv(4, addSetting("Rain intensity", 1.0, 0.3, 1.5, 0.05));
+		rainRange = sv(4, addSetting("Rain range", 32.0, 12.0, 64.0, 4.0));
+		puddleReflections = sv(4, addToggle("Puddle reflections", true));
+
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
 			if (!isEnabled() || fxFailed || !ownEffects.getBool()) return;
 			try {
@@ -158,6 +295,12 @@ public final class WeatherModule extends Module {
 				failFx(error);
 			}
 		});
+	}
+
+	@Override
+	public void revealSetting(DoubleSetting setting) {
+		Integer g = groupOf.get(setting);
+		if (g != null && mode.getInt() == g) openSeason = g;
 	}
 
 	// ---------- публичные методы для миксинов ----------
@@ -244,16 +387,18 @@ public final class WeatherModule extends Module {
 	public void onEnable() {
 		failed = false;
 		fxFailed = false;
+		WeatherSprites.start();
 	}
 
 	@Override
 	public void onDisable() {
+		Arrays.fill(raw, 0.0f);
 		Arrays.fill(w, 0.0f);
 		frost = 0.0f;
 		groundSnow = 0.0f;
 		wetness = 0.0f;
 		blizzard = 0.0f;
-		fx.clear();
+		fx.release();
 		fxWasOn = false;
 		release();
 		if (colorsActive || colorKey != 0) {
@@ -261,7 +406,7 @@ public final class WeatherModule extends Module {
 			colorKey = 0;
 			Arrays.fill(snapW, 0.0f);
 			snapFrost = 0.0f;
-			reloadWorld(mc());
+			startSweep(mc());
 		}
 	}
 
@@ -272,12 +417,75 @@ public final class WeatherModule extends Module {
 		Notifications.push("Weather: эффекты выключены из-за ошибки (" + error.getClass().getSimpleName() + ")", false);
 	}
 
-	private static void reloadWorld(MinecraftClient mc) {
+	// ---------- постепенное обновление цвета блоков ----------
+
+	/** Список смещений колонок чанков вокруг игрока, от ближних к дальним (строится один раз). */
+	private static int[] sweepOrder() {
+		if (sweepOrder == null) {
+			int r = 16;
+			List<int[]> list = new ArrayList<>();
+			for (int dx = -r; dx <= r; dx++) {
+				for (int dz = -r; dz <= r; dz++) {
+					if (dx * dx + dz * dz <= r * r) list.add(new int[]{dx, dz});
+				}
+			}
+			list.sort((a, b) -> Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1]));
+			int[] out = new int[list.size() * 2];
+			for (int i = 0; i < list.size(); i++) {
+				out[i * 2] = list.get(i)[0];
+				out[i * 2 + 1] = list.get(i)[1];
+			}
+			sweepOrder = out;
+		}
+		return sweepOrder;
+	}
+
+	/**
+	 * Цвета травы и листвы меняются без перезагрузки мира: секции чанков помечаются на перестройку понемногу,
+	 * от ближних к дальним. Пока секция перестраивается, на экране остаётся старая, поэтому мир не мигает.
+	 */
+	private void startSweep(MinecraftClient mc) {
+		if (mc == null || mc.player == null || mc.world == null || mc.worldRenderer == null) {
+			sweepPos = -1;
+			return;
+		}
+		int rd = Math.max(2, Math.min(14, mc.options.getClampedViewDistance()));
+		sweepRadius2 = rd * rd;
+		sweepCx = ((int) Math.floor(mc.player.getX())) >> 4;
+		sweepCz = ((int) Math.floor(mc.player.getZ())) >> 4;
+		sweepPos = 0;
+	}
+
+	private void runSweep(MinecraftClient mc) {
+		if (sweepPos < 0) return;
+		ClientWorld world = mc.world;
+		if (world == null || mc.worldRenderer == null || mc.player == null) {
+			sweepPos = -1;
+			return;
+		}
+		int[] order = sweepOrder();
+		int py = (int) Math.floor(mc.player.getY());
+		int y0 = Math.max(world.getBottomY(), py - 40);
+		int y1 = Math.min(world.getTopY() - 1, py + 56);
 		try {
-			if (mc != null && mc.world != null && mc.worldRenderer != null) {
-				mc.worldRenderer.reload();
+			for (int k = 0; k < SWEEP_PER_TICK; k++) {
+				if (sweepPos * 2 >= order.length) {
+					sweepPos = -1;
+					return;
+				}
+				int dx = order[sweepPos * 2];
+				int dz = order[sweepPos * 2 + 1];
+				if (dx * dx + dz * dz > sweepRadius2) {
+					sweepPos = -1;
+					return;
+				}
+				sweepPos++;
+				int bx = (sweepCx + dx) << 4;
+				int bz = (sweepCz + dz) << 4;
+				mc.worldRenderer.scheduleBlockRenders(bx, y0, bz, bx + 15, y1, bz + 15);
 			}
 		} catch (Throwable error) {
+			sweepPos = -1;
 			LOGGER.warn("Could not refresh world colors", error);
 		}
 	}
@@ -288,17 +496,24 @@ public final class WeatherModule extends Module {
 	public void onTick(MinecraftClient client) {
 		ticks++;
 		if (client.world == null || client.player == null) {
+			sweepPos = -1;
 			if (fxWasOn) {
 				fx.clear();
 				fxWasOn = false;
 			}
 			return;
 		}
+		int curMode = mode.getInt();
+		if (curMode != lastMode) {
+			lastMode = curMode;
+			openSeason = -1;
+		}
 		try {
 			updateSeason();
 			updateGround();
 			updateWind();
 			updateColors(client);
+			runSweep(client);
 		} catch (Throwable error) {
 			LOGGER.error("Weather update failed", error);
 		}
@@ -335,11 +550,13 @@ public final class WeatherModule extends Module {
 			autoTicks = 0;
 		}
 		int target = Math.max(0, Math.min(4, mode.getInt()));
-		float k = 3.0f / Math.max(40.0f, changeTime.getFloat() * 20.0f);
+		// линейный ход + плавная кривая: старый сезон растворяется, новый проявляется без рывков
+		float k = 1.0f / Math.max(40.0f, changeTime.getFloat() * 20.0f);
 		for (int i = 0; i < 5; i++) {
 			float t = i == target ? 1.0f : 0.0f;
-			w[i] += (t - w[i]) * k;
-			if (Math.abs(t - w[i]) < 0.0005f) w[i] = t;
+			raw[i] = approach(raw[i], t, k, k);
+			float r = raw[i];
+			w[i] = r * r * (3.0f - 2.0f * r);
 		}
 	}
 
@@ -375,7 +592,7 @@ public final class WeatherModule extends Module {
 			if (gustTimer <= 0) {
 				gustBoost = 1.5f + rnd.nextFloat() * 0.9f;
 				gustTimer = 500 + rnd.nextInt(900);
-				if (leafVortices.getBool() && (w[2] > 0.3f || w[0] > 0.3f)) pendingVortex = true;
+				if ((leafVortices.getBool() && w[2] > 0.3f) || (petalSwirls.getBool() && w[0] > 0.3f)) pendingVortex = true;
 			}
 			gustBoost += (1.0f - gustBoost) * 0.015f;
 		} else {
@@ -416,38 +633,78 @@ public final class WeatherModule extends Module {
 		colorsActive = key != 0;
 		colorKey = key;
 		lastReload = ticks;
-		reloadWorld(mc);
+		startSweep(mc);
 	}
 
 	private void fillCfg() {
 		int qi = Math.max(0, Math.min(3, quality.getInt()));
 		int rt = Math.max(0, Math.min(2, rainType.getInt()));
-		cfg.range = effectRange.getFloat() * QRANGE[qi];
-		cfg.density = QDENS[qi] * effectDensity.getFloat();
-		cfg.cap = QCAP[qi];
-		cfg.windX = windX;
-		cfg.windZ = windZ;
-		cfg.snow = w[3] * snowAmount.getFloat() * (1.0f + blizzard * (blizzardDensity.getFloat() - 1.0f));
-		cfg.leaves = w[2] * leafAmount.getFloat();
-		cfg.petals = w[0] * petalAmount.getFloat();
-		cfg.motes = w[1] * sunMotes.getFloat();
-		cfg.rain = w[4] * RAIN_DENS[rt] * rainAmount.getFloat();
-		cfg.snowSize = snowSize.getFloat();
-		cfg.leafSpeed = leafSpeed.getFloat();
-		cfg.leafSpin = leafSpin.getFloat();
-		cfg.rainSlant = rainSlant.getFloat();
-		cfg.soundVol = soundVolume.getFloat();
-		cfg.puddleSize = puddleSize.getFloat();
-		cfg.groundSnow = groundSnow;
-		cfg.wetness = wetness;
-		cfg.groundRange = groundRange.getFloat() * QGROUND[qi];
-		cfg.blizzard = blizzard;
-		cfg.leafPalette = leafPalette.getInt();
-		cfg.petalPalette = petalPalette.getInt();
-		cfg.splashes = rainSplashes.getBool();
-		cfg.puddles = puddles.getBool();
-		cfg.stepSplash = stepSplashes.getBool();
-		cfg.ground = groundFx.getBool();
+		float qr = QRANGE[qi];
+		WeatherFx.Cfg c = cfg;
+		c.density = QDENS[qi] * effectDensity.getFloat();
+		c.cap = QCAP[qi];
+		c.windX = windX;
+		c.windZ = windZ;
+		c.soundVol = soundVolume.getFloat();
+		c.groundRange = groundRange.getFloat() * QGROUND[qi];
+		c.ground = groundFx.getBool();
+		c.wSnow = w[3];
+		c.wLeaf = w[2];
+		c.wPetal = w[0];
+		c.wSummer = w[1];
+		c.wRain = w[4];
+		c.blizzard = blizzard;
+		c.groundSnow = groundSnow;
+		c.wetness = wetness;
+
+		// зима
+		c.snow = w[3] * snowAmount.getFloat() * (1.0f + blizzard * (blizzardDensity.getFloat() - 1.0f));
+		c.snowSpeed = snowSpeed.getFloat();
+		c.snowSize = snowSize.getFloat();
+		c.snowRange = winterRange.getFloat() * qr;
+		c.snowInt = winterIntensity.getFloat();
+		c.sparkle = snowSparkle.getBool();
+		// осень
+		c.leaves = w[2] * leafAmount.getFloat();
+		c.leafSpeed = leafSpeed.getFloat();
+		c.leafSize = leafSize.getFloat();
+		c.leafSpin = leafSpin.getFloat();
+		c.leafRange = autumnRange.getFloat() * qr;
+		c.leafInt = autumnIntensity.getFloat();
+		c.leafLitter = leafLitter.getBool();
+		c.leafSwirls = leafVortices.getBool();
+		c.leafPalette = leafPalette.getInt();
+		// весна
+		c.petals = w[0] * petalAmount.getFloat();
+		c.petalSpeed = petalSpeed.getFloat();
+		c.petalSize = petalSize.getFloat();
+		c.petalSpin = petalSpin.getFloat();
+		c.petalRange = springRange.getFloat() * qr;
+		c.petalInt = springIntensity.getFloat();
+		c.pollen = pollen.getBool();
+		c.petalPalette = petalPalette.getInt();
+		// лето
+		c.motes = w[1] * sunMotes.getFloat();
+		c.moteSize = moteSize.getFloat();
+		c.summerSpeed = summerSpeed.getFloat();
+		c.summerRange = summerRange.getFloat() * qr;
+		c.summerInt = summerIntensity.getFloat();
+		c.rays = sunRays.getBool();
+		c.rayStrength = sunRaysStrength.getFloat();
+		c.seeds = dandelions.getBool();
+		c.fireflies = fireflies.getBool();
+		// дождь
+		c.rain = w[4] * RAIN_DENS[rt] * rainAmount.getFloat();
+		c.rainSpeed = rainSpeed.getFloat();
+		c.rainSize = rainDropSize.getFloat();
+		c.rainRange = rainRange.getFloat() * qr;
+		c.rainInt = rainIntensity.getFloat();
+		c.rainSlant = rainSlant.getFloat();
+		c.splashes = rainSplashes.getBool();
+		c.puddles = puddles.getBool();
+		c.puddleSize = puddleSize.getFloat();
+		c.stepSplash = stepSplashes.getBool();
+		c.reflections = puddleReflections.getBool();
 	}
 
 	// ---------- шейдер ----------

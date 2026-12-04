@@ -39,6 +39,28 @@ public abstract class Module {
 		return settings;
 	}
 
+	/** Настройки, которые сейчас показываются в меню (часть настроек может прятаться по условию). */
+	public List<DoubleSetting> getVisibleSettings() {
+		boolean conditional = false;
+		for (int i = 0; i < settings.size(); i++) {
+			if (settings.get(i).isConditional()) {
+				conditional = true;
+				break;
+			}
+		}
+		if (!conditional) return settings;
+		List<DoubleSetting> out = new ArrayList<>(settings.size());
+		for (int i = 0; i < settings.size(); i++) {
+			DoubleSetting s = settings.get(i);
+			if (s.isVisible()) out.add(s);
+		}
+		return out;
+	}
+
+	/** Поиск по настройкам просит показать скрытую настройку (модуль может раскрыть нужную группу). */
+	public void revealSetting(DoubleSetting setting) {
+	}
+
 	/** Добавляет ползунок в настройки модуля (правый клик по модулю в меню). */
 	protected DoubleSetting addSetting(String settingName, double def, double min, double max, double step) {
 		DoubleSetting setting = new DoubleSetting(name, settingName, def, min, max, step);

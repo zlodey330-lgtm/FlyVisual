@@ -22,6 +22,11 @@ public final class Draw3d {
 	/** Кто сейчас пишет в общий буфер Tessellator: двум Draw3d одновременно нельзя. */
 	private static Draw3d active;
 
+	/** Дорисовывает и закрывает общий буфер, если им сейчас пользуется какой-то Draw3d. */
+	public static void flushActive() {
+		if (active != null) active.flush();
+	}
+
 	public Draw3d(boolean translucent) {
 		this(translucent, false);
 	}
