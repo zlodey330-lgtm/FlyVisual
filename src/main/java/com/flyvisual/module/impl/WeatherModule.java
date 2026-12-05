@@ -74,6 +74,8 @@ public final class WeatherModule extends Module {
 
 	// ---- общие настройки (имена оставлены как были, чтобы сохранённый конфиг не потерялся) ----
 	private final DoubleSetting mode = addChoice("Season / Weather", 1, MODES);
+	@SuppressWarnings("unused")
+	private final DoubleSetting setupButton = addButton("Configure weather", this::openSetup);
 	private final DoubleSetting shader = addToggle("Shader", true);
 	private final DoubleSetting shaderStrength = addSetting("Shader strength", 1.0, 0.0, 1.5, 0.05);
 	private final DoubleSetting quality = addChoice("Weather quality", 2, QUALITY);
@@ -220,7 +222,6 @@ public final class WeatherModule extends Module {
 		super("Weather", "Seasons and weather: snow, leaves, petals, rain, puddles, wind and smooth season changes");
 
 		// весна (0)
-		addSeasonButtons(0);
 		petalAmount = sv(0, addSetting("Petal amount", 1.0, 0.0, 2.0, 0.1));
 		petalSpeed = sv(0, addSetting("Petal speed", 1.0, 0.3, 2.0, 0.1));
 		petalSize = sv(0, addSetting("Petal size", 1.0, 0.5, 2.0, 0.1));
@@ -233,7 +234,6 @@ public final class WeatherModule extends Module {
 		pollen = sv(0, addToggle("Pollen", true));
 
 		// лето (1)
-		addSeasonButtons(1);
 		sunMotes = sv(1, addSetting("Sun motes", 1.0, 0.0, 2.0, 0.1));
 		moteSize = sv(1, addSetting("Mote size", 1.0, 0.5, 2.0, 0.1));
 		summerSpeed = sv(1, addSetting("Summer speed", 1.0, 0.3, 2.0, 0.1));
@@ -246,7 +246,6 @@ public final class WeatherModule extends Module {
 		lushStrength = sv(1, addSetting("Lush green strength", 0.6, 0.0, 1.0, 0.05));
 
 		// осень (2)
-		addSeasonButtons(2);
 		leafAmount = sv(2, addSetting("Leaf amount", 1.0, 0.0, 2.0, 0.1));
 		leafSpeed = sv(2, addSetting("Leaf fall speed", 1.0, 0.3, 2.0, 0.1));
 		leafSize = sv(2, addSetting("Leaf size", 1.0, 0.5, 2.0, 0.1));
@@ -259,7 +258,6 @@ public final class WeatherModule extends Module {
 		leafLitter = sv(2, addToggle("Leaf litter", true));
 
 		// зима (3)
-		addSeasonButtons(3);
 		snowAmount = sv(3, addSetting("Snow amount", 1.0, 0.0, 2.0, 0.1));
 		snowSpeed = sv(3, addSetting("Snow fall speed", 1.0, 0.3, 2.0, 0.1));
 		snowSize = sv(3, addSetting("Snow flake size", 1.0, 0.5, 2.0, 0.1));
@@ -272,7 +270,6 @@ public final class WeatherModule extends Module {
 		snowSparkle = sv(3, addToggle("Snow sparkle", true));
 
 		// дождь (4)
-		addSeasonButtons(4);
 		rainType = sv(4, addChoice("Rain type", 1, RAIN_TYPE));
 		rainAmount = sv(4, addSetting("Rain amount", 1.0, 0.3, 2.0, 0.1));
 		rainSpeed = sv(4, addSetting("Rain speed", 1.0, 0.5, 1.6, 0.05));
@@ -287,6 +284,11 @@ public final class WeatherModule extends Module {
 		rainRange = sv(4, addSetting("Rain range", 32.0, 12.0, 64.0, 4.0));
 		puddleReflections = sv(4, addToggle("Puddle reflections", true));
 
+		// В главном меню остаются только выбор погоды и кнопка «Настроить», остальное живёт в окне настроек
+		for (DoubleSetting s : new ArrayList<>(getSettings())) {
+			if (s != mode && s != setupButton) s.visibleWhen(() -> false);
+		}
+
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
 			if (!isEnabled() || fxFailed || !ownEffects.getBool()) return;
 			try {
@@ -299,8 +301,78 @@ public final class WeatherModule extends Module {
 
 	@Override
 	public void revealSetting(DoubleSetting setting) {
-		Integer g = groupOf.get(setting);
-		if (g != null && mode.getInt() == g) openSeason = g;
+	}
+
+	private void openSetup() {
+		MinecraftClient c = mc();
+		c.setScreen(new com.flyvisual.gui.WeatherSetupScreen(c.currentScreen, this));
+	}
+
+	public String modeName() {
+		return MODES[Math.max(0, Math.min(MODES.length - 1, mode.getInt()))];
+	}
+
+	/** Что показать в окне настроек: строки-заголовки (String) и настройки. Сначала выбранная погода, потом общие. */
+	public List<Object> setupItems() {
+		List<Object> out = new ArrayList<>();
+		int m = mode.getInt();
+		out.add("ПОГОДА: " + modeName().toUpperCase());
+		for (DoubleSetting s : getSettings()) {
+			Integer g = groupOf.get(s);
+			if (g != null && g == m) out.add(s);
+		}
+		out.add("ОБЩЕЕ");
+		DoubleSetting[] general = {quality, ownEffects, effectDensity, shader, shaderStrength, changeTime, autoSeasons, autoMinutes,
+				windPower, windAngle, windGusts, soundVolume, blockColors, colorInterval, weatherFog, fogDensity, groundFx, groundRange};
+		out.addAll(Arrays.asList(general));
+		return out;
+	}
+
+	/** Уровень ПК по железу: 0 слабый, 1 средний, 2 сильный. */
+	public int autoTier() {
+		return com.flyvisual.fpsboost.HardwareInfo.get().tier();
+	}
+
+	/** Готовые наборы по нагрузке: 0 слабый, 1 средний, 2 сильный. Меняют только частицы, дальность и эффекты погоды. */
+	public void applyPerf(int tier) {
+		tier = Math.max(0, Math.min(2, tier));
+		boolean low = tier == 0;
+		boolean mid = tier == 1;
+		boolean high = tier == 2;
+		float amount = low ? 0.6f : mid ? 0.9f : 1.2f;
+		float range = low ? 20.0f : mid ? 28.0f : 40.0f;
+		quality.set(low ? 0 : mid ? 1 : 3);
+		effectDensity.set(low ? 0.5 : mid ? 0.8 : 1.3);
+		ownEffects.set(1.0);
+		shader.set(low ? 0.0 : 1.0);
+		shaderStrength.set(mid ? 0.8 : 1.0);
+		groundFx.set(1.0);
+		groundRange.set(low ? 10.0 : mid ? 16.0 : 24.0);
+		colorInterval.set(low ? 15.0 : mid ? 8.0 : 5.0);
+		weatherFog.set(1.0);
+		petalAmount.set(amount);
+		leafAmount.set(amount);
+		snowAmount.set(amount);
+		rainAmount.set(amount);
+		sunMotes.set(amount);
+		springRange.set(range);
+		summerRange.set(range);
+		autumnRange.set(range);
+		winterRange.set(range);
+		rainRange.set(range);
+		petalSwirls.set(high ? 1.0 : mid ? 1.0 : 0.0);
+		leafVortices.set(high ? 1.0 : mid ? 1.0 : 0.0);
+		pollen.set(mid || high ? 1.0 : 0.0);
+		leafLitter.set(mid || high ? 1.0 : 0.0);
+		sunRays.set(mid || high ? 1.0 : 0.0);
+		dandelions.set(mid || high ? 1.0 : 0.0);
+		fireflies.set(high ? 1.0 : 0.0);
+		snowSparkle.set(mid || high ? 1.0 : 0.0);
+		puddleReflections.set(high ? 1.0 : 0.0);
+		rainSplashes.set(1.0);
+		stepSplashes.set(mid || high ? 1.0 : 0.0);
+		puddles.set(1.0);
+		com.flyvisual.config.FlyConfig.save();
 	}
 
 	// ---------- публичные методы для миксинов ----------

@@ -224,6 +224,7 @@ public final class Lang {
 			Map.entry("All on", "Все включить"),
 			Map.entry("All off", "Все выключить"),
 			Map.entry("Auto tune", "Автонастройка под ваш ПК"),
+			Map.entry("Configure weather", "Настроить"),
 			Map.entry("Profile: Light", "Профиль «Лёгкий» (слабые ПК)"),
 			Map.entry("Profile: Balance", "Профиль «Баланс» (средние ПК)"),
 			Map.entry("Profile: Max", "Профиль «Максимум» (мощные ПК)"),

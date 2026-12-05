@@ -127,6 +127,13 @@ public final class HardwareInfo {
 			h.integratedGpu = true;
 			return 4;
 		}
+		if (n.contains("adreno") || n.contains("mali") || n.contains("powervr") || n.contains("videocore")) {
+			// Телефон или планшет (лаунчеры Pojav и т.п.)
+			h.integratedGpu = true;
+			int num = firstInt(Pattern.compile("adreno\\D*(\\d{3})"), n);
+			if (n.contains("adreno")) return clamp(num >= 700 ? 55 : num >= 640 ? 42 : num >= 600 ? 32 : 22);
+			return n.contains("mali-g7") || n.contains("immortalis") ? 38 : 24;
+		}
 		Matcher rtx = Pattern.compile("rtx\\s*(\\d)0(\\d)0").matcher(n);
 		Matcher gtx = Pattern.compile("gtx\\s*(\\d{3,4})").matcher(n);
 		Matcher rx = Pattern.compile("rx\\s*(\\d{3,4})").matcher(n);
