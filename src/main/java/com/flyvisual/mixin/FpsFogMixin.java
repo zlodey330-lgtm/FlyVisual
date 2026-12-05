@@ -16,6 +16,12 @@ public class FpsFogMixin {
 	@Inject(method = "applyFog", at = @At("RETURN"))
 	private static void fpsboost$noLiquidFog(Camera camera, BackgroundRenderer.FogType fogType, float viewDistance,
 											 boolean thickFog, float tickDelta, CallbackInfo ci) {
+		int limit = com.flyvisual.fpsboost.FpsExtra.blockLimit();
+		if (limit > 0 && fogType == BackgroundRenderer.FogType.FOG_TERRAIN) {
+			float end = Math.min(RenderSystem.getShaderFogEnd(), (float) limit);
+			RenderSystem.setShaderFogStart(Math.min(RenderSystem.getShaderFogStart(), end * 0.6f));
+			RenderSystem.setShaderFogEnd(end);
+		}
 		if (!(MobConfig.on() && MobConfig.hideFog)) return;
 		CameraSubmersionType type = camera.getSubmersionType();
 		if (type == CameraSubmersionType.WATER || type == CameraSubmersionType.LAVA) {

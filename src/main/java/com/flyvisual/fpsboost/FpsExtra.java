@@ -1,7 +1,13 @@
 package com.flyvisual.fpsboost;
 
 import com.google.gson.JsonObject;
+import net.minecraft.block.entity.BeaconBlockEntity;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.CampfireBlockEntity;
+import net.minecraft.block.entity.EnchantingTableBlockEntity;
+import net.minecraft.block.entity.EndPortalBlockEntity;
+import net.minecraft.block.entity.LecternBlockEntity;
+import net.minecraft.block.entity.MobSpawnerBlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GraphicsMode;
 import net.minecraft.client.option.SimpleOption;
@@ -20,6 +26,11 @@ public final class FpsExtra {
 	// Блок-сущности (сундуки, таблички, кровати, бочки и т.д.)
 	public static boolean beHide = false;
 	public static int beDist = 0; // 0 = не рисовать нигде, иначе только дальше N блоков
+
+	/** Дальность отображения блоков в блоках: 256 = без ограничения (туман обрезает дальше этой точки). */
+	public static final int BLOCK_MIN = 3;
+	public static final int BLOCK_MAX = 256;
+	public static int blockDist = BLOCK_MAX;
 
 	// Дальность отрисовки (0 = выкл)
 	public static int mobMaxDist = 0;
@@ -64,7 +75,23 @@ public final class FpsExtra {
 		return warmup && tickCount < warmupUntil;
 	}
 
+	/**
+	 * Часть блоков в 1.20.1 рисуется ТОЛЬКО как блок-сущность: кровати, сундуки, таблички, баннеры, головы,
+	 * шалкеры, колокола. Если их не рисовать, блок пропадает совсем. Поэтому прятать можно только то, что
+	 * лишь украшает обычный блок: книга, лучи, вращающийся моб, портальная плоскость, предметы на костре.
+	 */
+	public static boolean isDecorative(BlockEntity be) {
+		return be instanceof BeaconBlockEntity || be instanceof MobSpawnerBlockEntity || be instanceof EndPortalBlockEntity
+				|| be instanceof EnchantingTableBlockEntity || be instanceof LecternBlockEntity || be instanceof CampfireBlockEntity;
+	}
+
+	/** Дальность блоков для тумана или 0, если ограничения нет. */
+	public static int blockLimit() {
+		return MobConfig.on() && blockDist < BLOCK_MAX ? Math.max(BLOCK_MIN, blockDist) : 0;
+	}
+
 	public static boolean hideBlockEntity(BlockEntity be) {
+		if (!isDecorative(be)) return false;
 		if (warmupActive()) return true;
 		if (!beHide) return false;
 		if (beDist <= 0) return true;
@@ -165,7 +192,7 @@ public final class FpsExtra {
 				dynCool = 100; // не чаще раза в 5 секунд, чтобы чанки не перезагружались постоянно
 				int fps = mc.getCurrentFps();
 				int cur = vd.getValue();
-				if (fps < dynTarget && cur > dynMin) {
+				if (fps < dynTarget && cur > Math.max(3, dynMin)) {
 					vd.setValue(cur - 1);
 				} else if (fps > dynTarget * 1.4 && cur < dynOrig) {
 					vd.setValue(cur + 1);
@@ -181,7 +208,7 @@ public final class FpsExtra {
 			if (lastClean == 0) lastClean = tickCount;
 			if (tickCount - lastClean >= autoCleanMin * 1200L) {
 				lastClean = tickCount;
-				MemoryCleaner.run();
+				MemoryCleaner.run(false);
 			}
 		} else {
 			lastClean = 0;
@@ -214,6 +241,7 @@ public final class FpsExtra {
 		r.addProperty("dynMin", dynMin);
 		r.addProperty("autoCleanMin", autoCleanMin);
 		r.addProperty("warmup", warmup);
+		r.addProperty("blockDist", blockDist);
 	}
 
 	public static void read(JsonObject r) {
@@ -229,8 +257,9 @@ public final class FpsExtra {
 		fastGfx = flag(r, "fastGfx");
 		dynDist = flag(r, "dynDist");
 		dynTarget = num(r, "dynTarget", 60, 20, 240);
-		dynMin = num(r, "dynMin", 6, 2, 16);
+		dynMin = num(r, "dynMin", 6, 3, 16);
 		autoCleanMin = num(r, "autoCleanMin", 0, 0, 30);
 		warmup = flag(r, "warmup");
+		blockDist = num(r, "blockDist", BLOCK_MAX, BLOCK_MIN, BLOCK_MAX);
 	}
 }

@@ -30,6 +30,13 @@ public final class OcclusionCuller {
 	private OcclusionCuller() {
 	}
 
+	/** Сбрасывает кэш проверок (пересобирается за доли секунды). Возвращает число записей. */
+	public static int clear() {
+		int n = CACHE.size();
+		CACHE.clear();
+		return n;
+	}
+
 	public static boolean shouldHide(Entity entity, double camX, double camY, double camZ) {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		ClientWorld level = mc.world;

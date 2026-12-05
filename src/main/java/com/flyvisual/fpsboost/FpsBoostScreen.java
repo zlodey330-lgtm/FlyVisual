@@ -174,7 +174,21 @@ public class FpsBoostScreen extends Screen {
 		rows.add(new Toggle(label, get, set, "ВКЛ", "ВЫКЛ"));
 	}
 
+	private void openAutoTune() {
+		if (this.client != null) this.client.setScreen(new AutoTuneScreen(this));
+	}
+
+	private void openProfile(int tier) {
+		if (this.client != null) this.client.setScreen(new ProfileScreen(this, tier));
+	}
+
 	private void buildVisual() {
+		rows.add(new Heading("АВТОНАСТРОЙКА И ГОТОВЫЕ ПРОФИЛИ", TEXT_DIM));
+		rows.add(new Action("Автонастройка", "Запустить", this::openAutoTune, () -> "подбор под ваш ПК"));
+		rows.add(new Action("Лёгкий", "Выбрать", () -> openProfile(0), () -> "профиль для слабых ПК"));
+		rows.add(new Action("Баланс", "Выбрать", () -> openProfile(1), () -> "профиль для средних ПК"));
+		rows.add(new Action("Максимум", "Выбрать", () -> openProfile(2), () -> "профиль для мощных ПК"));
+		rows.add(new Note(() -> "Меняют только «Оптимизацию» и это меню. Другие функции и настройки игры не трогаются."));
 		rows.add(new Heading("СВЕЧЕНИЕ", TEXT_DIM));
 		toggle("Убрать свечение (эффект «Свечение»)", () -> MobConfig.hideGlow, v -> MobConfig.hideGlow = v);
 		rows.add(new Heading("АНИМАЦИИ", TEXT_DIM));
@@ -204,17 +218,34 @@ public class FpsBoostScreen extends Screen {
 		toggle("Динамическая дальность прорисовки", () -> FpsExtra.dynDist, v -> FpsExtra.dynDist = v);
 		rows.add(new Slider("Держать FPS не ниже", () -> FpsExtra.dynTarget, v -> FpsExtra.dynTarget = Math.max(20, v), 20, 240,
 				v -> String.valueOf(v)));
-		rows.add(new Slider("Не меньше чанков", () -> FpsExtra.dynMin, v -> FpsExtra.dynMin = Math.max(2, v), 2, 16,
+		rows.add(new Slider("Не меньше чанков", () -> FpsExtra.dynMin, v -> FpsExtra.dynMin = Math.max(3, v), 3, 16,
 				v -> String.valueOf(v)));
 		rows.add(new Note(() -> "Если FPS ниже порога, дальность уменьшается на 1 чанк раз в 5 сек, потом возвращается."));
+		rows.add(new Slider("Дальность блоков", () -> FpsExtra.blockDist, v -> FpsExtra.blockDist = Math.max(FpsExtra.BLOCK_MIN, v),
+				FpsExtra.BLOCK_MIN, FpsExtra.BLOCK_MAX, v -> v >= FpsExtra.BLOCK_MAX ? "без лимита" : v + " бл."));
+		rows.add(new Note(() -> "От 3 блоков. Дальше этой точки мир уходит в туман. Сами блоки, модели и кровати не пропадают."));
 		rows.add(new Heading("ПРОГРЕВ", TEXT_DIM));
 		toggle("Умный прогрев при входе в мир", () -> FpsExtra.warmup, v -> FpsExtra.warmup = v);
-		rows.add(new Note(() -> "Первые 8 сек после входа не рисуются частицы и блок-сущности: меньше подвисаний."));
+		rows.add(new Note(() -> "Первые 8 сек после входа не рисуются частицы и украшения блоков (книга, маяк). Кровати, сундуки и таблички видны всегда."));
 		rows.add(new Heading("ПАМЯТЬ", TEXT_DIM));
 		rows.add(new Slider("Автоочистка памяти", () -> FpsExtra.autoCleanMin, v -> FpsExtra.autoCleanMin = v, 0, 30,
 				v -> v == 0 ? "выкл" : v + " мин"));
 		rows.add(new Action("Очистка памяти", "Очистить", MemoryCleaner::run,
 				() -> "занято " + MemoryCleaner.usedMb() + " / " + MemoryCleaner.maxMb() + " МБ"));
+		rows.add(new Note(() -> {
+			MemoryCleaner.Result r = MemoryCleaner.last();
+			if (r == null) return "Очистка делает полную сборку мусора только когда память занята больше чем наполовину. Частицы и текстуры не трогает.";
+			StringBuilder sb = new StringBuilder();
+			if (r.performed) {
+				sb.append("Последняя очистка: было ").append(r.beforeMb).append(" МБ (").append(r.percentBefore()).append("%), стало ")
+						.append(r.afterMb).append(" МБ (").append(r.percentAfter()).append("%), освобождено ").append(r.freedMb).append(" МБ.");
+			} else {
+				sb.append(r.note);
+			}
+			for (String a : r.actions) sb.append(" • ").append(a);
+			if (r.performed && !r.note.isEmpty()) sb.append(" ").append(r.note);
+			return sb.toString();
+		}));
 		rows.add(new Note(() -> "Клавишу очистки памяти можно назначить в Настройки > Управление > FlyVisual."));
 	}
 
@@ -230,11 +261,11 @@ public class FpsBoostScreen extends Screen {
 		rows.add(new Note(() -> "Мобы в пещерах и за постройками не рисуются, пока их не видно."));
 		rows.add(new Note(() -> "Пропадают с задержкой 0,5 сек, чтобы не выскакивать при повороте."));
 		rows.add(new Note(() -> "Игроки и боссы всегда видны."));
-		rows.add(new Heading("СУНДУКИ, ТАБЛИЧКИ, КРОВАТИ И ДР.", TEXT_DIM));
-		toggle("Не рисовать блок-сущности", () -> FpsExtra.beHide, v -> FpsExtra.beHide = v);
+		rows.add(new Heading("УКРАШЕНИЯ БЛОКОВ (книга, маяк, спавнер, портал, костёр)", TEXT_DIM));
+		toggle("Не рисовать украшения блоков", () -> FpsExtra.beHide, v -> FpsExtra.beHide = v);
 		rows.add(new Slider("Скрывать только дальше", () -> FpsExtra.beDist, v -> FpsExtra.beDist = v, 0, 64,
 				v -> v == 0 ? "везде" : v + " бл."));
-		rows.add(new Note(() -> "Сам блок виден, пропадает только то, что рисуется отдельно: крышка сундука, текст, голова."));
+		rows.add(new Note(() -> "Скрывает только украшения. Кровати, сундуки, таблички, баннеры, головы и шалкеры рисуются всегда."));
 		rows.add(new Heading("ДАЛЬНОСТЬ ОТРИСОВКИ (0 = выкл)", TEXT_DIM));
 		rows.add(new Slider("Все мобы", () -> FpsExtra.mobMaxDist, v -> FpsExtra.mobMaxDist = v, 0, 128,
 				v -> v == 0 ? "выкл" : v + " бл."));

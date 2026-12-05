@@ -34,6 +34,14 @@ public class OptimizationModule extends Module {
 		MinecraftClient c = MinecraftClient.getInstance();
 		c.setScreen(new com.flyvisual.fpsboost.FpsBoostScreen(c.currentScreen));
 	});
+	@SuppressWarnings("unused")
+	private final DoubleSetting autoTune = addButton("Auto tune", () -> openScreen(new com.flyvisual.fpsboost.AutoTuneScreen(MinecraftClient.getInstance().currentScreen)));
+	@SuppressWarnings("unused")
+	private final DoubleSetting profileLight = addButton("Profile: Light", () -> openScreen(new com.flyvisual.fpsboost.ProfileScreen(MinecraftClient.getInstance().currentScreen, 0)));
+	@SuppressWarnings("unused")
+	private final DoubleSetting profileBalance = addButton("Profile: Balance", () -> openScreen(new com.flyvisual.fpsboost.ProfileScreen(MinecraftClient.getInstance().currentScreen, 1)));
+	@SuppressWarnings("unused")
+	private final DoubleSetting profileMax = addButton("Profile: Max", () -> openScreen(new com.flyvisual.fpsboost.ProfileScreen(MinecraftClient.getInstance().currentScreen, 2)));
 	private final DoubleSetting allOn = addToggle("All on", false);
 	private final DoubleSetting allOff = addToggle("All off", false);
 
@@ -283,6 +291,40 @@ public class OptimizationModule extends Module {
 				GreenGrassPack.reload();
 			}
 		}
+	}
+
+	/**
+	 * Готовый набор переключателей функции для уровня 0 (слабый ПК), 1 (средний), 2 (мощный).
+	 * cheapCpu: процессор слабый, поэтому проверку «за стеной» (лучи) не включаем.
+	 * Зелёную траву не трогаем: её смена перезагружает ресурсы.
+	 */
+	public void applyPreset(int tier, boolean cheapCpu) {
+		boolean low = tier == 0;
+		boolean mid = tier <= 1;
+		hideSky.set(low ? 1.0 : 0.0);
+		hideSkyEnd.set(mid ? 1.0 : 0.0);
+		hideClouds.set(mid ? 1.0 : 0.0);
+		noCrit.set(mid ? 1.0 : 0.0);
+		noHit.set(mid ? 1.0 : 0.0);
+		noOther.set(low ? 1.0 : 0.0);
+		noGlint.set(low ? 1.0 : 0.0);
+		freezeAnim.set(low ? 1.0 : 0.0);
+		stillItems.set(mid ? 1.0 : 0.0);
+		signLimit.set(1.0);
+		signDistance.set(low ? 4.0 : mid ? 6.0 : 12.0);
+		wallCull.set(cheapCpu ? 0.0 : 1.0);
+		frameLimit.set(1.0);
+		frameDistance.set(low ? 16.0 : mid ? 32.0 : 48.0);
+		noShadows.set(mid ? 1.0 : 0.0);
+		noFire.set(low ? 1.0 : 0.0);
+		noWeather.set(low ? 1.0 : 0.0);
+		noBob.set(low ? 1.0 : 0.0);
+		noCracks.set(low ? 1.0 : 0.0);
+		setEnabled(true);
+	}
+
+	private static void openScreen(net.minecraft.client.gui.screen.Screen screen) {
+		MinecraftClient.getInstance().setScreen(screen);
 	}
 
 	public void clearCaches() {
