@@ -58,6 +58,20 @@ public class PetModel {
 
 	public final List<Part> parts = new ArrayList<>();
 
+	// Походка, которую считает PetModule каждый кадр (модель только читает)
+	/** Фаза цикла прыжка 0..1 (слайм и другие «прыгуны»), -1 если питомец не прыгает. */
+	public float phase = -1.0f;
+	/** Доля «в воздухе» внутри прыжка 0..1, -1 если сейчас на земле. */
+	public float air = -1.0f;
+	/** Скорость питомца, блоков в секунду. */
+	public float speed;
+	/** Бег 0..1 (сглаженно): быстрая походка вместо шага. */
+	public float run;
+	/** Поворот -1..1 (плюс = поворачивает влево): для крена в полёте и наклонов. */
+	public float turn;
+	/** Прыжок игрока: прогресс 0..1, -1 если игрок не в прыжке. */
+	public float jump = -1.0f;
+
 	/** Добавляет часть: сетка запекается относительно точки вращения (px, py, pz). */
 	public Part add(String name, Part parent, float px, float py, float pz, Voxels voxels) {
 		Voxels.Mesh mesh = voxels == null || voxels.isEmpty() ? null : voxels.bake(px, py, pz);

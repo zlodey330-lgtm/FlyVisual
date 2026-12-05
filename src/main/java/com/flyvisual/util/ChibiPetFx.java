@@ -35,6 +35,11 @@ public final class ChibiPetFx extends PetModel {
 	/** Хвост: 0 нет, 1 кошачий (вверх), 2 пушистый (волочится), 3 помпон. */
 	public int tailStyle;
 
+	private static float sstep(float x) {
+		x = Math.max(0.0f, Math.min(1.0f, x));
+		return x * x * (3.0f - 2.0f * x);
+	}
+
 	private static float sin(float v) {
 		return (float) Math.sin(v);
 	}
@@ -45,23 +50,30 @@ public final class ChibiPetFx extends PetModel {
 			p.reset();
 		}
 		float breathe = sin(time * 2.0f);
+		float j = jump >= 0.0f ? sin((float) Math.PI * jump) : 0.0f;
+		float sw = swing * (1.0f + 0.45f * run);
 		switch (mode) {
 			case WALK -> {
-				body.ty = bob * Math.abs(sin(walk)) * moving;
+				body.ty = bob * Math.abs(sin(walk)) * moving * (1.0f + 1.2f * run) + 0.03f * j;
 				body.sy = 1.0f + 0.015f * breathe;
-				legFL.rx = swing * sin(walk) * moving;
-				legBR.rx = swing * sin(walk) * moving;
-				legFR.rx = -swing * sin(walk) * moving;
-				legBL.rx = -swing * sin(walk) * moving;
-				head.rx = -2.5f * sin(2.0f * walk) * moving + 2.0f * sin(time * 1.3f);
-				head.ry = 10.0f * sin(time * 0.6f) * (1.0f - 0.7f * moving);
-				head.rz = 3.0f * sin(time * 0.8f + 1.0f) * (1.0f - moving);
+				body.rx = -4.0f * run - 6.0f * j;
+				body.rz = -turn * 6.0f + 2.5f * sin(walk) * moving * run;
+				float gl = sw * sin(walk) * moving;
+				legFL.rx = gl - 45.0f * j;
+				legBR.rx = gl + 40.0f * j;
+				legFR.rx = -gl - 45.0f * j;
+				legBL.rx = -gl + 40.0f * j;
+				float glance = (float) Math.pow(Math.max(0.0, Math.sin(time * 0.37 + 1.0)), 12.0);
+				head.rx = -2.5f * sin(2.0f * walk) * moving + 2.0f * sin(time * 1.3f) + 6.0f * run + 10.0f * j;
+				head.ry = 10.0f * sin(time * 0.6f) * (1.0f - 0.7f * moving) + 34.0f * glance * (1.0f - moving) * (sin(time * 0.9f) > 0 ? 1 : -1);
+				head.rz = 3.0f * sin(time * 0.8f + 1.0f) * (1.0f - moving) + 14.0f * glance * (1.0f - moving);
 				ears(time, moving);
 				tailAnim(time, moving);
 			}
 			case HOP -> {
-				float h = Math.abs(sin(walk * 0.8f)) * moving;
-				body.ty = 0.07f * h;
+				float h = Math.abs(sin(walk * 0.8f)) * moving * (1.0f + 0.8f * run);
+				body.ty = 0.07f * h + 0.04f * j;
+				body.rz = -turn * 5.0f;
 				body.rx = -8.0f * sin(walk * 0.8f) * moving;
 				legFL.rx = -28.0f * sin(walk * 0.8f) * moving;
 				legFR.rx = -28.0f * sin(walk * 0.8f) * moving;
@@ -75,12 +87,14 @@ public final class ChibiPetFx extends PetModel {
 			}
 			case WINGS -> {
 				// Стоит: крылья сложены и неподвижны. Идёт: мягкие небольшие взмахи
-				float flap = sin(time * 8.0f);
-				body.ty = 0.03f * sin(time * 1.9f);
-				body.rx = 7.0f * moving;
+				float flap = sin(time * (8.0f + 6.0f * run + 10.0f * j));
+				float fa = 24.0f * moving + 22.0f * run + 30.0f * j;
+				body.ty = 0.03f * sin(time * 1.9f) + 0.03f * j;
+				body.rx = 7.0f * moving + 10.0f * run - 8.0f * j;
+				body.rz = -turn * 20.0f + 2.0f * sin(time * 1.3f);
 				if (wingL != null) {
-					wingL.rz = 14.0f + 24.0f * moving * flap;
-					wingR.rz = -14.0f - 24.0f * moving * flap;
+					wingL.rz = 14.0f + fa * flap;
+					wingR.rz = -14.0f - fa * flap;
 				}
 				head.ry = 12.0f * sin(time * 0.7f) * (1.0f - 0.5f * moving);
 				head.rz = 4.0f * sin(time * 1.1f);
@@ -96,11 +110,11 @@ public final class ChibiPetFx extends PetModel {
 			}
 			case GHOST -> {
 				body.ty = 0.04f * sin(time * 2.0f);
-				body.rx = 8.0f * moving;
-				body.rz = 3.0f * sin(time * 1.4f);
+				body.rx = 8.0f * moving + 8.0f * run;
+				body.rz = 3.0f * sin(time * 1.4f) - turn * 16.0f;
 				if (armL != null) {
-					armL.rz = 25.0f + 14.0f * moving * sin(time * 4.0f);
-					armR.rz = -25.0f - 14.0f * moving * sin(time * 4.0f + 1.2f);
+					armL.rz = 25.0f + 14.0f * moving * sin(time * 4.0f) + 60.0f * j;
+					armR.rz = -25.0f - 14.0f * moving * sin(time * 4.0f + 1.2f) - 60.0f * j;
 				}
 				if (hat != null) {
 					hat.rz = 5.0f * sin(time * 1.6f);
@@ -109,21 +123,44 @@ public final class ChibiPetFx extends PetModel {
 				head.ry = 8.0f * sin(time * 0.9f);
 			}
 			case SLIME -> {
-				float hop = Math.abs(sin(walk * 0.7f)) * moving;
-				body.ty = 0.09f * hop;
-				float squash = 1.0f - 0.14f * (1.0f - hop) * moving + 0.05f * breathe;
-				body.sy = squash;
-				body.sx = 1.0f / (float) Math.sqrt(squash);
-				body.sz = 1.0f / (float) Math.sqrt(squash);
-				if (head != null) head.ry = 6.0f * sin(time * 0.8f);
+				float y;
+				float lean = 0.0f;
+				if (phase < 0.0f) {
+					// Ожидание: дышит и чуть желейно покачивается
+					y = 1.0f + 0.05f * breathe + 0.02f * sin(time * 5.3f);
+				} else if (phase < 0.2f) {
+					// Присел перед прыжком
+					y = 1.0f - 0.3f * sstep(phase / 0.2f);
+					lean = 6.0f * sstep(phase / 0.2f);
+				} else if (phase < 0.7f) {
+					float u = (phase - 0.2f) / 0.5f;
+					float stretch = 0.7f + 0.55f * sstep(u / 0.15f);
+					y = stretch + (0.97f - 1.25f) * sstep((u - 0.15f) / 0.85f) * (u > 0.15f ? 1.0f : 0.0f);
+					lean = -10.0f * (float) Math.cos(Math.PI * u);
+				} else {
+					float w = (phase - 0.7f) / 0.3f;
+					float land = 1.0f - 0.3f * (float) Math.exp(-4.0 * w) * (float) Math.cos(w * 12.0f);
+					y = 0.97f + (land - 0.97f) * sstep(w / 0.06f);
+				}
+				body.sy = y;
+				float xz = 1.0f / (float) Math.sqrt(y);
+				body.sx = xz;
+				body.sz = xz;
+				body.rx = lean;
+				body.rz = -turn * 6.0f;
+				body.ty = -0.04f * (1.0f - y) ;
+				if (head != null) {
+					head.ry = 6.0f * sin(time * 0.8f) * (1.0f - moving);
+					head.rx = 6.0f * (1.0f - y);
+				}
 			}
 			default -> {
 				// Дрон: висит, чуть наклоняется вперёд на ходу, винты вращаются
-				body.ty = 0.03f * sin(time * 2.2f);
-				body.rx = 12.0f * moving + 2.0f * sin(time * 1.7f);
-				body.rz = 3.0f * sin(time * 1.3f);
+				body.ty = 0.03f * sin(time * 2.2f) + 0.04f * j;
+				body.rx = 12.0f * moving + 2.0f * sin(time * 1.7f) + 10.0f * run;
+				body.rz = 3.0f * sin(time * 1.3f) - turn * 18.0f;
 				for (int i = 0; i < props.length; i++) {
-					props[i].ry = (i % 2 == 0 ? 1 : -1) * time * 2200.0f;
+					props[i].ry = (i % 2 == 0 ? 1 : -1) * time * (2200.0f + 800.0f * run);
 				}
 			}
 		}

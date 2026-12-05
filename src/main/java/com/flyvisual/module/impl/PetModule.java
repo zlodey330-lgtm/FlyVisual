@@ -64,6 +64,13 @@ public class PetModule extends Module {
 	private float lightTimer;
 	private float lightTarget = 1.0f;
 	private boolean hintShown;
+	private float fwd;
+	private boolean fwdActive;
+	private float turnSmooth;
+	private float runSmooth;
+	private float hopPhase = -1.0f;
+	private float jumpT = -1.0f;
+	private boolean wasGround = true;
 
 	public PetModule() {
 		super("Pet", "A companion that follows you");
@@ -160,7 +167,7 @@ public class PetModule extends Module {
 		}
 		float imageHeight = 1.1f * size.getFloat();
 		boolean flying = useImage || PetRenderer.FLYING[kind];
-		double hover = useImage ? 0.55 + imageHeight * 0.5 : 1.4;
+		double hover = useImage ? 0.55 + imageHeight * 0.5 : PetRenderer.hoverFor(kind);
 
 		Vec3d pp = player.getLerpedPos(context.tickDelta());
 		// Скорость игрока (по кадрам) и плавный «якорь»: питомец ориентируется на куда идёшь, а не на камеру
@@ -188,6 +195,9 @@ public class PetModule extends Module {
 			smoothBase = groundY(world, pp.x, pp.y, pp.z);
 			py = flying ? smoothBase + hover : groundY(world, tx, pp.y, tz);
 			heading = player.getYaw() * -1.0f;
+			fwd = 0.0f;
+			hopPhase = -1.0f;
+			jumpT = -1.0f;
 			lastPx = pp.x;
 			lastPz = pp.z;
 			placed = true;
@@ -199,16 +209,74 @@ public class PetModule extends Module {
 		double dx = tx - px;
 		double dz = tz - pz;
 		double dist = Math.hypot(dx, dz);
-		// Желаемая скорость растёт с расстоянием, но не больше скорости игрока + запас. Скорость меняется плавно
+		boolean hopper = !useImage && PetRenderer.isHopper(kind);
+
+		// --- Руление: питомец поворачивается с ограниченной скоростью и ходит только вперёд (никогда задом) ---
+		boolean chasing = dist > (fwdActive ? 0.3 : 0.5);
+		float wantHeading = chasing ? (float) Math.toDegrees(Math.atan2(dx, dz))
+				: (float) Math.toDegrees(Math.atan2(pp.x - px, pp.z - pz));
+		float diff = wrap(wantHeading - heading);
+		float maxTurn = chasing ? (flying ? 330.0f : 440.0f) : 200.0f;
+		float step = Math.max(-maxTurn * dt, Math.min(maxTurn * dt, diff * 9.0f * dt));
+		if (!chasing && Math.hypot(pp.x - px, pp.z - pz) < 0.4) step = 0.0f;
+		heading += step;
+		float turnNow = dt > 0 ? step / dt : 0.0f;
+		turnSmooth += (Math.max(-1.0f, Math.min(1.0f, turnNow / 300.0f)) - turnSmooth) * Math.min(1.0f, 10.0f * dt);
+		// Насколько питомец смотрит в сторону цели: когда цель сбоку или сзади, он сначала разворачивается
+		double align = Math.max(0.0, Math.cos(Math.toRadians(wrap(wantHeading - heading))));
+		if (!chasing) align = 0.0;
 		double maxSpeed = Math.max(3.5, playerSpeed * 1.25 + 1.0);
 		double wantSpeed = dist < 0.25 ? 0.0 : Math.min(maxSpeed, (dist - 0.15) * 2.6);
-		double wvx = dist > 1.0e-4 ? dx / dist * wantSpeed : 0.0;
-		double wvz = dist > 1.0e-4 ? dz / dist * wantSpeed : 0.0;
-		double kv = 1.0 - Math.exp(-5.0 * dt);
-		vx += (wvx - vx) * kv;
-		vz += (wvz - vz) * kv;
-		px += vx * dt;
-		pz += vz * dt;
+		fwdActive = chasing;
+
+		float airFrac = -1.0f;
+		float hopPhaseOut = -1.0f;
+		if (hopper) {
+			// Прыжковая машина состояний: цикл приседание, прыжок, приземление; цикл всегда доигрывается до конца
+			boolean want = chasing && align > 0.55;
+			float rate = 1.9f + 0.9f * runSmooth;
+			if (hopPhase < 0.0f && want) hopPhase = 0.0f;
+			double v = 0.0;
+			if (hopPhase >= 0.0f) {
+				hopPhase += rate * dt;
+				if (hopPhase >= 1.0f) {
+					hopPhase -= 1.0f;
+					if (!want) hopPhase = -1.0f;
+				}
+			}
+			if (hopPhase >= 0.0f) {
+				hopPhaseOut = hopPhase;
+				float f = hopPhase;
+				if (f > 0.2f && f < 0.7f) {
+					float u = (f - 0.2f) / 0.5f;
+					airFrac = u;
+					double hv = Math.max(2.5, Math.min(20.0, dist * 4.5));
+					v = hv * Math.sin(Math.PI * u) * Math.max(0.3, align);
+				}
+			}
+			fwd = (float) v;
+		} else {
+			float kv = 1.0f - (float) Math.exp(-5.0 * dt);
+			fwd += ((float) (wantSpeed * align) - fwd) * kv;
+			if (fwd < 0.0f) fwd = 0.0f;
+		}
+		double hr = Math.toRadians(heading);
+		px += Math.sin(hr) * fwd * dt;
+		pz += Math.cos(hr) * fwd * dt;
+		vx = Math.sin(hr) * fwd;
+		vz = Math.cos(hr) * fwd;
+
+		// Прыжок игрока: питомец тоже подпрыгивает
+		boolean onGround = player.isOnGround();
+		if (wasGround && !onGround && player.getVelocity().y > 0.1) jumpT = 0.0f;
+		wasGround = onGround;
+		float jumpOut = -1.0f;
+		if (jumpT >= 0.0f) {
+			jumpT += dt / 0.55f;
+			if (jumpT >= 1.0f) jumpT = -1.0f;
+			else jumpOut = jumpT;
+		}
+		float jumpLift = jumpOut >= 0.0f ? (float) Math.sin(Math.PI * jumpOut) : 0.0f;
 
 		double ty;
 		if (flying) {
@@ -217,23 +285,28 @@ public class PetModule extends Module {
 		} else {
 			ty = groundY(world, px, Math.max(py, pp.y) + 0.5, pz);
 		}
-		py += (ty - py) * (1.0 - Math.exp(-(flying ? 3.0 : 10.0) * dt));
+		py += (ty - py) * (1.0 - Math.exp(-(flying ? 3.0 : 12.0) * dt));
 
 		double moved = Math.hypot(px - ox, pz - oz);
-		float speed = Math.min(8.0f, (float) Math.hypot(vx, vz));
-		float wantMove = Math.min(1.0f, speed / 1.2f);
-		if (speed < 0.15f) wantMove = 0.0f;
-		moving += (wantMove - moving) * Math.min(1.0f, 6.0f * dt);
+		float speed = Math.min(20.0f, fwd);
+		float wantMove = hopper ? (hopPhase >= 0.0f ? 1.0f : 0.0f) : Math.min(1.0f, speed / 1.2f);
+		if (!hopper && speed < 0.15f) wantMove = 0.0f;
+		moving += (wantMove - moving) * Math.min(1.0f, 7.0f * dt);
 		walkPhase += (float) moved * 7.5f;
-
-		if (speed > 0.3f) {
-			float want = (float) Math.toDegrees(Math.atan2(vx, vz));
-			heading += wrap(want - heading) * Math.min(1.0f, 6.0f * dt);
-		} else {
-			float want = (float) Math.toDegrees(Math.atan2(pp.x - px, pp.z - pz));
-			heading += wrap(want - heading) * Math.min(1.0f, 2.0f * dt);
-		}
+		float runWant = hopper ? Math.min(1.0f, Math.max(0.0f, (float) (dist - 1.5) / 4.0f))
+				: Math.max(0.0f, Math.min(1.0f, (speed - 3.0f) / 3.0f));
+		runSmooth += (runWant - runSmooth) * Math.min(1.0f, 5.0f * dt);
 		float lookYaw = Math.max(-60.0f, Math.min(60.0f, wrap((float) Math.toDegrees(Math.atan2(pp.x - px, pp.z - pz)) - heading)));
+
+		PetRenderer.Gait gait = PetRenderer.GAIT;
+		gait.phase = hopPhaseOut;
+		gait.air = airFrac;
+		gait.speed = speed;
+		gait.run = runSmooth;
+		gait.turn = turnSmooth;
+		gait.jump = jumpOut;
+		double renderLift = (airFrac >= 0.0f ? 0.4 * Math.sin(Math.PI * airFrac) * (0.8 + 0.4 * runSmooth) : 0.0)
+				+ jumpLift * (flying ? 0.25 : 0.75);
 
 		// От первого лица питомца не рисуем (он двигается и дальше, чтобы не телепортировался при смене вида)
 		if (mc.options.getPerspective().isFirstPerson()) return;
@@ -246,7 +319,7 @@ public class PetModule extends Module {
 			int sky = world.getLightLevel(LightType.SKY, bp);
 			int blk = world.getLightLevel(LightType.BLOCK, bp);
 			float level = Math.max(blk, sky * world.getSkyBrightness(1.0f)) / 15.0f;
-			lightTarget = 0.45f + 0.55f * Math.max(0.0f, Math.min(1.0f, level));
+			lightTarget = 0.72f + 0.28f * Math.max(0.0f, Math.min(1.0f, level));
 		}
 		lightFactor += (lightTarget - lightFactor) * Math.min(1.0f, 6.0f * dt);
 
@@ -257,12 +330,12 @@ public class PetModule extends Module {
 			double sideSpeed = vx * -Math.cos(camYaw) + vz * -Math.sin(camYaw);
 			float lean = (float) Math.max(-12.0, Math.min(12.0, -sideSpeed * 3.0));
 			double ground = groundY(world, px, py, pz);
-			boolean ok = ImagePets.draw(matrices, cam, context.camera().getRotation(), px, py, pz, ground,
+			boolean ok = ImagePets.draw(matrices, cam, context.camera().getRotation(), px, py + renderLift, pz, ground,
 					imageHeight, image.getInt(), lightFactor, (float) (now / 1.0e9), lean);
 			if (ok) return;
 		}
 		matrices.push();
-		matrices.translate(px - cam.x, py - cam.y, pz - cam.z);
+		matrices.translate(px - cam.x, py + renderLift - cam.y, pz - cam.z);
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(heading));
 		float s = size.getFloat();
 		matrices.scale(s, s, s);

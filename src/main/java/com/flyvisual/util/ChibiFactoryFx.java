@@ -5,7 +5,7 @@ import com.flyvisual.util.Voxels.Paint;
 
 /** Сборка мультяшных воксельных питомцев (ChibiPetFx). Кубики по 2,5 см, пиксельная текстура, большие головы. */
 public final class ChibiFactoryFx {
-	private static final float R = 0.025f;
+	static final float R = 0.025f;
 	public static final String[] NAMES = {"Кубокот", "Лисёнок", "Зайка", "Панда", "Совёнок", "Бу", "Слайм", "Дрон", "Тыква-нетопырь", "Дракончик", "Пантера"};
 	/** Парит ли питомец в воздухе. */
 	public static final boolean[] FLYING = {false, false, false, false, true, true, false, true, true, true, false};
@@ -31,7 +31,7 @@ public final class ChibiFactoryFx {
 
 	// ---------- Помощники ----------
 
-	private static Voxels vox() {
+	static Voxels vox() {
 		return new Voxels(R, -0.6f, -0.02f, -0.5f, 0.6f, 0.95f, 0.5f);
 	}
 
@@ -41,16 +41,16 @@ public final class ChibiFactoryFx {
 	}
 
 	/** Цвет с пиксельным шумом: каждый кубик чуть светлее или темнее, как текстура. */
-	private static Paint tex(int rgb) {
+	static Paint tex(int rgb) {
 		return (x, y, z) -> Voxels.lum(rgb, 0.9f + 0.17f * Voxels.grain(x, y, z, R));
 	}
 
-	private static Paint flat(int rgb) {
+	static Paint flat(int rgb) {
 		return (x, y, z) -> rgb;
 	}
 
 	/** Скруглённый «кирпич»: супер-эллипсоид со степенью 4. */
-	private static void rbox(Voxels v, float cx, float cy, float cz, float rx, float ry, float rz, Paint p) {
+	static void rbox(Voxels v, float cx, float cy, float cz, float rx, float ry, float rz, Paint p) {
 		v.fill(cx - rx, cy - ry, cz - rz, cx + rx, cy + ry, cz + rz, (x, y, z) -> {
 			float a = (x - cx) / rx;
 			float b = (y - cy) / ry;
@@ -62,18 +62,18 @@ public final class ChibiFactoryFx {
 		}, p);
 	}
 
-	private static void paintBox(Voxels v, float x0, float y0, float z0, float x1, float y1, float z1, int rgb) {
+	static void paintBox(Voxels v, float x0, float y0, float z0, float x1, float y1, float z1, int rgb) {
 		v.paintOver(x0, y0, z0, x1, y1, z1, (x, y, z) -> x >= x0 && x <= x1 && y >= y0 && y <= y1 && z >= z0 && z <= z1, flat(rgb));
 	}
 
 	/** Глаз на передней стороне: цвет радужки, зрачок, блик. zf — передняя плоскость головы. */
-	private static void eye(Voxels v, float cx, float cy, float zf, float hw, float hh, int iris, int pupil, float pupilW) {
+	static void eye(Voxels v, float cx, float cy, float zf, float hw, float hh, int iris, int pupil, float pupilW) {
 		paintBox(v, cx - hw, cy - hh, zf - 0.05f, cx + hw, cy + hh, zf + 0.03f, iris);
 		paintBox(v, cx - pupilW, cy - hh, zf - 0.05f, cx + pupilW, cy + hh, zf + 0.03f, pupil);
 		v.dot(cx + hw * 0.55f, cy + hh * 0.7f, zf + 0.005f, 0xFFFFFF);
 	}
 
-	private static void cone(Voxels v, float cx, float y0, float cz, float r0, float h, float rz, Paint p) {
+	static void cone(Voxels v, float cx, float y0, float cz, float r0, float h, float rz, Paint p) {
 		v.fill(cx - r0, y0, cz - rz, cx + r0, y0 + h, cz + rz, (x, y, z) -> {
 			float t = (y - y0) / h;
 			return Math.abs(x - cx) <= r0 * (1.0f - t) && Math.abs(z - cz) <= rz;
@@ -233,7 +233,7 @@ public final class ChibiFactoryFx {
 		return m;
 	}
 
-	private static void paintBoxOval(Voxels v, float cx, float cy, float cz, float rx, float ry, int rgb) {
+	static void paintBoxOval(Voxels v, float cx, float cy, float cz, float rx, float ry, int rgb) {
 		v.paintOver(cx - rx, cy - ry, cz - 0.07f, cx + rx, cy + ry, cz + 0.04f, (x, y, z) -> {
 			float a = (x - cx) / rx;
 			float b = (y - cy) / ry;

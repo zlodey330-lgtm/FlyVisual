@@ -12,10 +12,39 @@ import org.joml.Matrix4f;
 public final class PetRenderer {
 	/** Что видно в списке выбора. */
 	public static final String[] NAMES = {"Дракончик", "Призрак", "Огонёк", "Пантера", "Кубокот", "Лисёнок", "Зайка", "Панда", "Совёнок",
-			"Бу", "Слайм", "Дрон", "Тыква-нетопырь"};
+			"Бу", "Слайм", "Дрон", "Тыква-нетопырь", "Зомбик", "Желейка", "Тучка", "Кристаллик", "Улиточка", "Пингвинчик",
+			"Мухоморчик", "Искорка"};
 	/** Внутренний номер модели для каждой строки списка. */
-	private static final int[] ID = {22, 4, 5, 23, 13, 14, 15, 16, 17, 18, 19, 20, 21};
-	public static final boolean[] FLYING = {true, true, true, false, false, false, false, false, true, true, false, true, true};
+	private static final int[] ID = {22, 4, 5, 23, 13, 14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 27, 28, 29, 30, 31};
+	public static final boolean[] FLYING = {true, true, true, false, false, false, false, false, true, true, false, true, true,
+			false, true, true, true, false, false, false, true};
+	private static final ScriptedPet[] NEW = new ScriptedPet[NewPets.COUNT];
+
+	/** Походка питомца в этом кадре (заполняет PetModule перед draw). */
+	public static final class Gait {
+		public float phase = -1.0f;
+		public float air = -1.0f;
+		public float speed;
+		public float run;
+		public float turn;
+		public float jump = -1.0f;
+	}
+
+	public static final Gait GAIT = new Gait();
+
+	/** Высота парения для строки списка (0 если питомец ходит по земле). */
+	public static float hoverFor(int kind) {
+		kind = Math.max(0, Math.min(ID.length - 1, kind));
+		int id = ID[kind];
+		if (id >= 24) return NewPets.HOVER[id - 24];
+		return 1.4f;
+	}
+
+	/** Прыгающий (слайм) ли питомец: его ход идёт прыжками. */
+	public static boolean isHopper(int kind) {
+		kind = Math.max(0, Math.min(ID.length - 1, kind));
+		return ID[kind] == 19;
+	}
 
 	private static final ChibiPetFx[] CHIBI = new ChibiPetFx[11];
 	private static final float[] CHIBI_SCALE = {1.5f, 1.5f, 1.5f, 1.7f, 1.4f, 1.5f, 1.6f, 1.9f, 1.4f, 1.5f, 1.5f};
@@ -111,6 +140,19 @@ public final class PetRenderer {
 				drawModel(cp, matrices, solid, lightFactor, seconds, walkPhase, movingAmount);
 				matrices.pop();
 			}
+			case 24, 25, 26, 27, 28, 29, 30, 31 -> {
+				int ni = kind - 24;
+				ScriptedPet np = NEW[ni];
+				if (np == null) {
+					np = NewPets.create(ni);
+					NEW[ni] = np;
+				}
+				float sc = NewPets.SCALE[ni];
+				matrices.push();
+				matrices.scale(sc, sc, sc);
+				drawModel(np, matrices, solid, lightFactor, seconds, walkPhase, movingAmount);
+				matrices.pop();
+			}
 			default -> PetWisp.draw(c);
 		}
 	}
@@ -118,6 +160,13 @@ public final class PetRenderer {
 	/** Рисует модель из частей: матрица каждой части умножается на текущую. */
 	private static void drawModel(PetModel model, MatrixStack matrices, Draw3d solid, float lightFactor, float seconds,
 								  float walkPhase, float movingAmount) {
+		Gait g = GAIT;
+		model.phase = g.phase;
+		model.air = g.air;
+		model.speed = g.speed;
+		model.run = g.run;
+		model.turn = g.turn;
+		model.jump = g.jump;
 		model.animate(seconds, walkPhase, movingAmount);
 		model.updateWorld();
 		Matrix4f base = matrices.peek().getPositionMatrix();
