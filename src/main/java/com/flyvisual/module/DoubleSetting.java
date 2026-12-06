@@ -105,6 +105,10 @@ public class DoubleSetting {
 		return max;
 	}
 
+	public String[] getLabels() {
+		return labels;
+	}
+
 	public boolean isChoice() {
 		return labels != null;
 	}

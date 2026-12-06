@@ -33,6 +33,7 @@ public class TargetHudModule extends HudModule {
 			EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
 	};
 
+	private final DoubleSetting style = addChoice("HUD style", 0, TargetHudStyles.NAMES);
 	private final DoubleSetting playersOnly = addToggle("Players only", false);
 	private final DoubleSetting showArmor = addToggle("Show armor", true);
 	private final DoubleSetting showBar = addToggle("Show durability bar", true);
@@ -118,51 +119,34 @@ public class TargetHudModule extends HudModule {
 			return;
 		}
 
-		int armorBlock = armorBlockHeight();
-		int h = BASE_H + (showArmor.getBool() ? armorBlock + 4 : 0);
+		int st = style.getInt();
+		TargetHudStyles.Opts o = opts();
+		int h = TargetHudStyles.height(st, o);
+		boxW = TargetHudStyles.width(st);
 		boxH = h;
 
 		// Лёгкий подъём при появлении
 		int oy = Math.round((1.0f - alpha) * 5.0f);
-		int px = x;
-		int py = y + oy;
+		data.name = shownName;
+		data.hp = shownHp;
+		data.frac = shownFrac;
+		data.trail = trailFrac;
+		for (int i = 0; i < 4; i++) data.stacks[i] = shownStacks[i];
+		data.skin = target instanceof net.minecraft.client.network.AbstractClientPlayerEntity ap ? ap.getSkinTexture()
+				: (preview && mc.player != null ? mc.player.getSkinTexture() : null);
+		TargetHudStyles.draw(ctx, tr, st, x, y + oy, alpha, data, o);
+	}
 
-		int accent = Theme.accent();
-		UiShapes.roundRect(ctx, px, py, W, h, 7, UiShapes.mulA(bg(), alpha));
-		if (showAccentBar()) {
-			UiShapes.roundRect(ctx, px + 4, py + 6, 2, h - 12, 1, UiShapes.mulA(accent, alpha));
-		}
+	private final TargetHudStyles.Data data = new TargetHudStyles.Data();
+	private final TargetHudStyles.Opts opts = new TargetHudStyles.Opts();
 
-		int textX = px + (showAccentBar() ? 11 : 8);
-		int nameColor = UiShapes.mulA(Theme.TEXT, alpha);
-		if (((nameColor >>> 24) & 0xFF) >= 12) {
-			Bold.draw(ctx, tr, Bold.fit(tr, shownName, px + W - 8 - textX), textX, py + 5, nameColor);
-		}
-
-		// Полоска здоровья со скруглением: след, затем текущее здоровье
-		int bx = textX;
-		int by = py + 17;
-		int bw = px + W - 8 - bx;
-		int bh = 6;
-		UiShapes.roundRect(ctx, bx, by, bw, bh, 3, UiShapes.mulA(0xFF2A2A2E, alpha));
-		int trailW = Math.round(bw * trailFrac);
-		if (trailW > 1) {
-			UiShapes.roundRect(ctx, bx, by, trailW, bh, 3, UiShapes.mulA(0xFFFFFFFF, 0.35f * alpha));
-		}
-		int fillW = Math.round(bw * shownFrac);
-		if (fillW > 1) {
-			int barColor = 0xFF000000 | ColorUtil.hsv(shownFrac * 120.0f, 0.8f, 0.95f);
-			UiShapes.roundRect(ctx, bx, by, fillW, bh, 3, UiShapes.mulA(barColor, alpha));
-		}
-
-		int infoColor = UiShapes.mulA(Theme.TEXT_DIM, alpha);
-		if (((infoColor >>> 24) & 0xFF) >= 12) {
-			Bold.draw(ctx, tr, String.format(Locale.ROOT, "%.1f ХП", shownHp), textX, py + 27, infoColor);
-		}
-
-		if (showArmor.getBool()) {
-			drawArmor(ctx, tr, textX, py + 38, alpha);
-		}
+	private TargetHudStyles.Opts opts() {
+		opts.armor = showArmor.getBool();
+		opts.bar = showBar.getBool();
+		opts.percent = showPercent.getBool();
+		opts.accentBar = showAccentBar();
+		opts.bg = bg();
+		return opts;
 	}
 
 	private static ItemStack damaged(net.minecraft.item.Item item, double fraction) {
@@ -176,54 +160,5 @@ public class TargetHudModule extends HudModule {
 			if (!entity.getEquippedStack(slot).isEmpty()) return true;
 		}
 		return false;
-	}
-
-	/** Высота строки с бронёй: иконка, под ней шкала и/или проценты. */
-	private int armorBlockHeight() {
-		return 16 + (showBar.getBool() ? 3 : 0) + (showPercent.getBool() ? 7 : 0);
-	}
-
-	/** "Броня:" и иконки надетых предметов, под каждой шкала прочности и/или проценты. */
-	private void drawArmor(DrawContext ctx, TextRenderer tr, int x0, int y0, float alpha) {
-		int labelColor = UiShapes.mulA(Theme.TEXT_DIM, alpha);
-		boolean any = false;
-		for (ItemStack st : shownStacks) {
-			if (!st.isEmpty()) any = true;
-		}
-		if (((labelColor >>> 24) & 0xFF) >= 12) {
-			Bold.draw(ctx, tr, any ? "Броня:" : "Броня: нет", x0, y0 + 4, labelColor);
-		}
-		if (!any) return;
-
-		int cx = x0 + Bold.width(tr, "Броня:") + 6;
-		for (ItemStack st : shownStacks) {
-			if (st.isEmpty()) continue;
-
-			if (alpha > 0.6f) {
-				ctx.drawItem(st, cx, y0);
-			}
-			int ny = y0 + 17;
-			if (st.isDamageable()) {
-				float frac = UiShapes.clamp01(1.0f - st.getDamage() / (float) Math.max(1, st.getMaxDamage()));
-				if (showBar.getBool()) {
-					UiShapes.roundRect(ctx, cx, ny, 16, 2, 1, UiShapes.mulA(0xFF2A2A2E, alpha));
-					int w = Math.max(1, Math.round(16 * frac));
-					UiShapes.roundRect(ctx, cx, ny, w, 2, 1,
-							UiShapes.mulA(0xFF000000 | ColorUtil.hsv(frac * 120.0f, 0.85f, 0.95f), alpha));
-					ny += 3;
-				}
-				int pctColor = UiShapes.mulA(Theme.TEXT, alpha);
-				if (showPercent.getBool() && ((pctColor >>> 24) & 0xFF) >= 12) {
-					String t = Math.round(frac * 100.0f) + "%";
-					MatrixStack ms = ctx.getMatrices();
-					ms.push();
-					ms.translate(cx + 8.0f - Bold.width(tr, t) * 0.3f, ny + 1.0f, 0.0f);
-					ms.scale(0.6f, 0.6f, 1.0f);
-					Bold.draw(ctx, tr, t, 0, 0, pctColor);
-					ms.pop();
-				}
-			}
-			cx += CELL;
-		}
 	}
 }

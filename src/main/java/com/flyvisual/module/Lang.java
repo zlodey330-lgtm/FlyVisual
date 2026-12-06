@@ -413,7 +413,8 @@ public final class Lang {
 			Map.entry("Rain intensity", "Интенсивность дождя"),
 			Map.entry("Rain range", "Дальность дождя"),
 			Map.entry("Puddle reflections", "Отражения в лужах"),
-			Map.entry("Rain slant", "Наклон дождя")
+			Map.entry("Rain slant", "Наклон дождя"),
+			Map.entry("HUD style", "Стиль HUD")
 	);
 
 	private Lang() {

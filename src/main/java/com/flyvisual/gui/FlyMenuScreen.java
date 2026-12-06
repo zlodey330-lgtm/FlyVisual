@@ -32,8 +32,8 @@ import java.util.Map;
  */
 public class FlyMenuScreen extends Screen {
 	private static final int MAX_W = 540;
-	private static final int MAX_H = 276;
-	private static final int HEAD = 28;
+	private static final int MAX_H = 296;
+	private static final int HEAD = 48;
 	private static final int FOOT = 38;
 	private static final int PAD = 8;
 	private static final int PANE_W = 178;
@@ -192,9 +192,91 @@ public class FlyMenuScreen extends Screen {
 		return (gx2() - gx1() - GAP * (COLS - 1)) / COLS;
 	}
 
+	// ---------- Вкладки ----------
+	private int tab;
+	private int[] slotArr = new int[0];
+	private int slotCount;
+	private final float[] tabAnim = new float[ModuleCategory.TABS.length];
+
+	private void rebuildSlots() {
+		List<Module> all = ModuleManager.all();
+		slotArr = new int[all.size()];
+		slotCount = 0;
+		for (int i = 0; i < all.size(); i++) {
+			boolean show = tab == ModuleCategory.ALL || ModuleCategory.of(all.get(i).getName()) == tab;
+			slotArr[i] = show ? slotCount++ : -1;
+		}
+	}
+
+	/** Место плитки в сетке для текущей вкладки или -1, если плитка скрыта. */
+	private int slot(int i) {
+		if (slotArr.length != ModuleManager.all().size()) rebuildSlots();
+		return i >= 0 && i < slotArr.length ? slotArr[i] : -1;
+	}
+
+	private void setTab(int t) {
+		if (t == tab) return;
+		tab = t;
+		rebuildSlots();
+		scroll = 0;
+		scrollF = 0;
+		scrollTarget = 0;
+		age = Math.min(age, 0.05f);
+	}
+
+	private int tabX(int i) {
+		int n = ModuleCategory.TABS.length;
+		int w = (pw() - 2 * PAD - (n - 1) * 4) / n;
+		return left() + PAD + i * (w + 4);
+	}
+
+	private int tabW() {
+		int n = ModuleCategory.TABS.length;
+		return (pw() - 2 * PAD - (n - 1) * 4) / n;
+	}
+
+	private int tabY() {
+		return top() + 28;
+	}
+
+	private void drawTabs(DrawContext ctx, int mouseX, int mouseY, float dt) {
+		beginPass(ctx);
+		int y = tabY();
+		int w = tabW();
+		for (int i = 0; i < ModuleCategory.TABS.length; i++) {
+			int x = tabX(i);
+			boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 15;
+			float target = i == tab ? 1.0f : hover ? 0.45f : 0.0f;
+			tabAnim[i] += (target - tabAnim[i]) * Math.min(1.0f, dt * 16.0f);
+			float k = tabAnim[i];
+			rr(ctx, x, y, w, 15, 5, lerp(MenuStyles.tile(), mulA(MenuStyles.accent(), 0.85f), k));
+			String name = ModuleCategory.TABS[i];
+			text(ctx, name, x + (w - textRenderer.getWidth(name)) / 2, y + 4, lerp(MenuStyles.textDim(), 0xFFFFFFFF, Math.min(1.0f, k * 1.4f)));
+		}
+		endPass(ctx);
+	}
+
+	private boolean tabClick(double mx, double my) {
+		int y = tabY();
+		if (my < y || my >= y + 15) return false;
+		int w = tabW();
+		for (int i = 0; i < ModuleCategory.TABS.length; i++) {
+			int x = tabX(i);
+			if (mx >= x && mx < x + w) {
+				if (i == ModuleCategory.CONFIGS) {
+					MinecraftClient.getInstance().setScreen(new ConfigsScreen(this));
+				} else {
+					setTab(i);
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private int rows() {
-		int n = ModuleManager.all().size();
-		return (n + COLS - 1) / COLS;
+		if (slotArr.length != ModuleManager.all().size()) rebuildSlots();
+		return (slotCount + COLS - 1) / COLS;
 	}
 
 	private int contentH() {
@@ -210,11 +292,11 @@ public class FlyMenuScreen extends Screen {
 	}
 
 	private int tileX(int i) {
-		return gx1() + (i % COLS) * (tileW() + GAP);
+		return gx1() + (slot(i) % COLS) * (tileW() + GAP);
 	}
 
 	private int tileY(int i) {
-		return gy1() + (i / COLS) * (TILE_H + GAP) - scroll;
+		return gy1() + (slot(i) / COLS) * (TILE_H + GAP) - scroll;
 	}
 
 	private int btnX() {
@@ -676,6 +758,7 @@ public class FlyMenuScreen extends Screen {
 		int tmx = covered ? -10000 : mouseX;
 		int tmy = covered ? -10000 : mouseY;
 		String hover = drawTiles(ctx, tmx, tmy, dt);
+		drawTabs(ctx, tmx, tmy, dt);
 		drawPane(ctx, tmx, tmy, dt);
 		drawFooter(ctx, hover, mouseX, mouseY, dt);
 		drawPicker(ctx);
@@ -791,6 +874,8 @@ public class FlyMenuScreen extends Screen {
 		beginPass(ctx);
 		for (int i = 0; i < mods.size(); i++) {
 			Module m = mods.get(i);
+			int sl = slot(i);
+			if (sl < 0) continue;
 			int tx = tileX(i);
 			int ty = tileY(i);
 			if (ty + TILE_H <= gy1 || ty >= gy2) continue;
@@ -813,7 +898,7 @@ public class FlyMenuScreen extends Screen {
 			if (st[5] > 0.0f) st[5] = Math.max(0.0f, st[5] - dt * 2.4f);
 
 			// появление волной от левого верхнего угла
-			float ap = clamp01((age - 0.04f - (i % COLS + i / COLS) * 0.035f) / 0.26f);
+			float ap = clamp01((age - 0.04f - (sl % COLS + sl / COLS) * 0.035f) / 0.26f);
 			ap = 1.0f - (1.0f - ap) * (1.0f - ap) * (1.0f - ap);
 			int dy = Math.round((1.0f - ap) * 9.0f);
 			int y = ty + dy;
@@ -926,7 +1011,8 @@ public class FlyMenuScreen extends Screen {
 			// строки появляются по очереди
 			float rowIn = clamp01(paneAge * 9.0f - Math.min(k, 8) * 0.5f);
 			extra = paneAlpha * rowIn;
-			boolean dimRow = off && !s.isButton();
+			boolean cardRow = isCard(s);
+			boolean dimRow = off && !s.isButton() && !cardRow;
 			if (dimRow) {
 				dimRgb = MenuStyles.disabled() & 0xFFFFFF;
 				dimA = ((MenuStyles.disabled() >>> 24) & 0xFF) / 255.0f;
@@ -936,7 +1022,7 @@ public class FlyMenuScreen extends Screen {
 			if (flashSetT > 0.01f && k == flashSetIdx && selected.getName().equals(flashSetMod)) {
 				rr(ctx, px1 + 4, ry, px2 - px1 - 8, ROW_H, 6, mulA(MenuStyles.accent(), 0.38f * flashSetT));
 			}
-			if (s.isButton()) {
+			if (s.isButton() || cardRow) {
 				int bx1 = px1 + 8;
 				int bw = px2 - px1 - 16;
 				boolean bh = mouseX >= bx1 && mouseX < bx1 + bw && mouseY >= ry + 1 && mouseY < ry + ROW_H - 1
@@ -944,7 +1030,7 @@ public class FlyMenuScreen extends Screen {
 				float hv = an(ss, 1, bh ? 1.0f : 0.0f, dt, 18.0f);
 				rr(ctx, bx1 - 1, ry + 1, bw + 2, ROW_H - 2, 7, mulA(MenuStyles.accent(), 0.20f + 0.35f * hv));
 				rr(ctx, bx1, ry + 2, bw, ROW_H - 4, 6, lerp(MenuStyles.tile(), MenuStyles.accent(), 0.45f + 0.4f * hv));
-				String bl = label + "  >";
+				String bl = cardRow ? fit(label + ": " + s.format(), bw - 22) + "  >" : label + "  >";
 				text(ctx, bl, bx1 + (bw - textRenderer.getWidth(bl)) / 2, ry + 8, 0xFFFFFFFF);
 			} else if (s.isToggle()) {
 				float on = an(ss, 0, s.getBool() ? 1.0f : 0.0f, dt, 16.0f);
@@ -1634,7 +1720,8 @@ public class FlyMenuScreen extends Screen {
 	}
 
 	private void revealTile(int i) {
-		int row = i / COLS;
+		if (slot(i) < 0) setTab(ModuleCategory.ALL);
+		int row = slot(i) / COLS;
 		float target = row * (TILE_H + GAP) - (viewH() - TILE_H) / 2.0f;
 		scrollTarget = Math.max(0, Math.min(maxScroll(), target));
 	}
@@ -1819,11 +1906,15 @@ public class FlyMenuScreen extends Screen {
 			}
 		}
 
+		// Вкладки
+		if (button == 0 && tabClick(mouseX, mouseY)) return true;
+
 		// Плитки модулей
 		if ((button == 0 || button == 1) && mouseY >= gy1() && mouseY < gy2()) {
 			List<Module> mods = ModuleManager.all();
 			int tw = tileW();
 			for (int i = 0; i < mods.size(); i++) {
+				if (slot(i) < 0) continue;
 				int tx = tileX(i);
 				int ty = tileY(i);
 				if (mouseX >= tx && mouseX < tx + tw && mouseY >= ty && mouseY < ty + TILE_H) {
@@ -1874,7 +1965,10 @@ public class FlyMenuScreen extends Screen {
 				if (ry + ROW_H <= settingsTop()) continue;
 				if (mouseY >= ry && mouseY < ry + ROW_H && mouseY >= settingsTop() - 3 && mouseY < gy2()) {
 					DoubleSetting s = settings.get(k);
-					if (s.isButton()) {
+					if (isCard(s)) {
+						MinecraftClient.getInstance().setScreen(new CardPickerScreen(this, selected.getName(), s));
+						return true;
+					} else if (s.isButton()) {
 						s.press();
 					} else if (!selected.isEnabled()) {
 						// Настройки работают только у включённой функции (подсказка внизу)
@@ -1997,5 +2091,9 @@ public class FlyMenuScreen extends Screen {
 		FlyConfig.get().lastScroll = scroll;
 		FlyConfig.save();
 		closing = true;
+	}
+
+	private boolean isCard(DoubleSetting s) {
+		return s.isChoice() && selected != null && CardArt.has(selected.getName(), s.getName());
 	}
 }
