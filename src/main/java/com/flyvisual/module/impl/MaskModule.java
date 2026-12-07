@@ -33,8 +33,11 @@ public class MaskModule extends Module {
 	private float swayVel;
 	private double lastYaw;
 
+	public static MaskModule INSTANCE;
+
 	public MaskModule() {
 		super("Mask", "A mask on your face");
+		INSTANCE = this;
 		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
 	}
 
@@ -154,6 +157,77 @@ public class MaskModule extends Module {
 				}
 			} else if (index == MaskModels.ENDER) {
 				// Осколки по орбите вокруг головы
+				for (int i = 0; i < 3; i++) {
+					float a = time * 1.3f + i * (float) (Math.PI * 2.0 / 3.0);
+					matrices.push();
+					matrices.translate(MathHelper.sin(a) * 0.46f, 0.42f + 0.05f * MathHelper.sin(time * 2.2f + i * 2.0f), MathHelper.cos(a) * 0.46f);
+					matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(time * 90.0f + i * 40.0f));
+					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(15.0f));
+					mask.extra.draw(matrices, solid, 1.0f, 1.0f);
+					matrices.pop();
+				}
+			}
+		}
+		matrices.pop();
+		matrices.pop();
+		solid.flush();
+	}
+
+	/** Превью для карточки: та же маска, ремешок, свечение и перья, что в игре. */
+	public static void preview(MatrixStack matrices, Draw3d solid, int index, float time) {
+		MaskModule me = INSTANCE;
+		float size0 = me != null ? me.size.getFloat() : 1.0f;
+		MaskModels.Mask mask = MaskModels.get(index);
+		float s = Math.max(size0, mask.minScale);
+		float sway = MathHelper.sin(time * 1.6f) * 8.0f;
+		float light = 1.0f;
+		matrices.push();
+		matrices.translate(0.0, com.flyvisual.util.CosmeticAnchor.HEAD_STAND - 0.09, 0.0);
+		if (mask.band != null) {
+			mask.band.draw(matrices, solid, light, 1.0f);
+		}
+		matrices.push();
+		matrices.translate(0.0, -0.03, 0.0);
+		matrices.translate(0.0, MaskModels.PIVOT_Y, MaskModels.FACE);
+		matrices.scale(s, s, s);
+		matrices.translate(0.0, -MaskModels.PIVOT_Y, -MaskModels.FACE);
+		mask.front.draw(matrices, solid, light, 1.0f);
+		if (index == MaskModels.VISOR && me != null) {
+			me.mario.update(true, false, false, 0.0, 0.0);
+			float pulse = 0.92f + 0.08f * MathHelper.sin(time * 3.0f);
+			me.mario.draw(matrices.peek().getPositionMatrix(), solid, pulse);
+		}
+		if (mask.glow != null) {
+			float pulse = 0.85f + 0.15f * MathHelper.sin(time * (index == MaskModels.CYBER ? 5.0f : 2.5f));
+			mask.glow.draw(matrices, solid, pulse, 1.0f);
+		}
+		if (index == MaskModels.CYBER) {
+			float t = (time * 1.6f) % 1.0f;
+			float yy = -0.2f + 0.12f * t;
+			float[] c = {0.22f, 0.94f, 1.0f};
+			var m = matrices.peek().getPositionMatrix();
+			solid.vertex(m, -0.07f, yy, 0.3955f, c[0], c[1], c[2], 1.0f);
+			solid.vertex(m, 0.07f, yy, 0.3955f, c[0], c[1], c[2], 1.0f);
+			solid.vertex(m, 0.07f, yy + 0.008f, 0.3955f, c[0], c[1], c[2], 1.0f);
+			solid.vertex(m, -0.07f, yy + 0.008f, 0.3955f, c[0], c[1], c[2], 1.0f);
+			float sx = -0.22f + 0.44f * (0.5f + 0.5f * MathHelper.sin(time * 1.8f));
+			solid.vertex(m, sx - 0.012f, -0.04f, 0.3465f, c[0], c[1], c[2], 1.0f);
+			solid.vertex(m, sx + 0.012f, -0.04f, 0.3465f, c[0], c[1], c[2], 1.0f);
+			solid.vertex(m, sx + 0.012f, 0.04f, 0.3465f, c[0], c[1], c[2], 1.0f);
+			solid.vertex(m, sx - 0.012f, 0.04f, 0.3465f, c[0], c[1], c[2], 1.0f);
+		}
+		if (mask.extra != null) {
+			if (index == MaskModels.GOLD) {
+				for (int side = -1; side <= 1; side += 2) {
+					matrices.push();
+					matrices.translate(side * mask.ex, mask.ey, mask.ez);
+					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * (8.0f + sway) + MathHelper.sin(time * 1.7f + side) * 3.0f));
+					matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-sway * 0.4f));
+					if (side < 0) matrices.scale(-1.0f, 1.0f, 1.0f);
+					mask.extra.draw(matrices, solid, light, 1.0f);
+					matrices.pop();
+				}
+			} else if (index == MaskModels.ENDER) {
 				for (int i = 0; i < 3; i++) {
 					float a = time * 1.3f + i * (float) (Math.PI * 2.0 / 3.0);
 					matrices.push();

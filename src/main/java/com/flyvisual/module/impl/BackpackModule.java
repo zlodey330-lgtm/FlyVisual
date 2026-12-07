@@ -27,8 +27,11 @@ public class BackpackModule extends Module {
 	private float lean;
 	private float bounce;
 
+	public static BackpackModule INSTANCE;
+
 	public BackpackModule() {
 		super("Backpack", "A backpack on your back");
+		INSTANCE = this;
 		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
 	}
 
@@ -96,5 +99,23 @@ public class BackpackModule extends Module {
 		part.draw(matrices, solid, light, 1.0f);
 		matrices.pop();
 		solid.flush();
+	}
+
+	/** Превью для карточки: та же модель и привязка к спине, что в игре. */
+	public static void preview(MatrixStack ms, Draw3d d, int index, float time) {
+		BackpackModule me = INSTANCE;
+		float sz = me != null ? me.size.getFloat() : 1.0f;
+		VoxelPart part = BackpackModels.get(index);
+		float lean = 3.0f + 2.5f * (float) Math.sin(time * 2.0f);
+		ms.push();
+		CosmeticAnchor.body(ms, false);
+		ms.translate(0.0, CosmeticAnchor.LEGACY_UP, 0.0);
+		ms.translate(0.0, 0.3, 0.0);
+		ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-lean * 0.6f));
+		ms.translate(0.0, -0.3, 0.0);
+		ms.scale(sz, sz, sz);
+		part.draw(ms, d, 1.0f, 1.0f);
+		ms.pop();
+		d.flush();
 	}
 }

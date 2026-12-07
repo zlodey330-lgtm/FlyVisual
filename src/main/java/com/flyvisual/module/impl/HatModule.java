@@ -27,8 +27,11 @@ public class HatModule extends Module {
 
 	private final Draw3d solid = new Draw3d(false);
 
+	public static HatModule INSTANCE;
+
 	public HatModule() {
 		super("Hat", "A hat on your head");
+		INSTANCE = this;
 		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
 	}
 
@@ -77,5 +80,20 @@ public class HatModule extends Module {
 		part.draw(matrices, solid, light, 1.0f);
 		matrices.pop();
 		solid.flush();
+	}
+
+	/** Превью для карточки: та же модель и те же привязки, что в игре (стоя, смотрит вперёд). */
+	public static void preview(MatrixStack ms, Draw3d d, int index) {
+		HatModule me = INSTANCE;
+		float sz = me != null ? me.size.getFloat() : 1.0f;
+		float lf = me != null ? (float) me.lift.get() : 0.0f;
+		VoxelPart part = HatModels.get(index);
+		ms.push();
+		ms.translate(0.0, com.flyvisual.util.CosmeticAnchor.HEAD_STAND + 0.01, 0.0);
+		ms.translate(0.0, 0.25 + lf, 0.0);
+		ms.scale(sz, sz, sz);
+		part.draw(ms, d, 1.0f, 1.0f);
+		ms.pop();
+		d.flush();
 	}
 }

@@ -64,8 +64,11 @@ public class WingsModule extends Module {
 	private float fFlap;
 	private float fSneak;
 
+	public static WingsModule INSTANCE;
+
 	public WingsModule() {
 		super("Wings", "Animated wings on your back");
+		INSTANCE = this;
 		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
 	}
 
@@ -417,5 +420,64 @@ public class WingsModule extends Module {
 			}
 		}
 		context.world().addParticle(type, x, y, z, (rnd.nextDouble() - 0.5) * 0.01, vy, (rnd.nextDouble() - 0.5) * 0.01);
+	}
+
+	/** Превью для карточки: те же крылья, поза и анимация, что в игре. airK 0 = покой, 1 = полёт (взмахи). */
+	public static void previewDraw(MatrixStack ms, int index, float t, float airK) {
+		WingsModule me = INSTANCE;
+		if (me != null) me.previewImpl(ms, index, t, airK);
+	}
+
+	private void previewImpl(MatrixStack ms, int index, float tt, float airK) {
+		WingModels.Wing wing = WingModels.get(index);
+		float openTarget = wing.openIdle + (1.0f - wing.openIdle) * airK;
+		float ph = tt * FLAP_SPEED * wing.flapRate * (0.3f + 0.7f * airK);
+		float calm = 1.0f - airK;
+		float idle = (float) Math.sin(tt * wing.idleFreq) * wing.idleAmp * calm;
+		float flapS = (float) Math.sin(ph) + wing.flapSkew * (float) Math.sin(2.0f * ph - 1.0f);
+		float flapV = flapS * wing.flapAmp * airK;
+		Draw3d drawer = wing.additive ? addi : (wing.translucent ? glass : solid);
+		fT = tt;
+		fWing = wing;
+		fDrawer = drawer;
+		fCtx = null;
+		fCam = null;
+		fLight = 1.0f;
+		fCalm = calm;
+		fAir = airK;
+		fRun = 0.0f;
+		fFall = 0.0f;
+		fFlap = flapV;
+		fSneak = 0.0f;
+		fSpawn = false;
+		fSpawned = 0;
+		fOpenNow = openTarget;
+		fPhaseNow = ph;
+		gear = (tt * (30.0f + 220.0f * airK)) % 36000.0f;
+		float up = wing.restUp + idle + flapV;
+		float sweepBase = wing.restSweep;
+
+		ms.push();
+		CosmeticAnchor.body(ms, false);
+		ms.translate(0.0, CosmeticAnchor.LEGACY_UP, -0.05 - wing.back);
+		if (wing.mount != null) {
+			ms.push();
+			ms.translate(0.0, wing.mountY, wing.mountZ);
+			wing.mount.draw(ms, drawer, 1.0f, wing.alpha);
+			ms.pop();
+		}
+		for (int side = 0; side < 2; side++) {
+			ms.push();
+			ms.scale(side == 0 ? 1.0f : -1.0f, 1.0f, 1.0f);
+			ms.translate(wing.rootX, wing.rootY, wing.rootZ);
+			ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(sweepBase + flapV * 0.12f));
+			ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(up));
+			for (int r : wing.roots) {
+				drawPart(wing.parts.get(r), ms);
+			}
+			ms.pop();
+		}
+		ms.pop();
+		drawer.flush();
 	}
 }

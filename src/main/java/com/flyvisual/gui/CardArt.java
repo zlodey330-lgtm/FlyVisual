@@ -97,73 +97,11 @@ final class CardArt {
 		float hue = hueOf(name, idx);
 		int u = Math.max(1, s / 44);
 		switch (kind) {
-			case HUD -> hud(c, tr, idx, x, y, s, t, a);
-			case WINGS -> {
-				int top = y + s / 2 - 12 * u;
-				float flap = (float) Math.sin(t * 6.0f) * 0.45f;
-				for (int side = -1; side <= 1; side += 2) {
-					for (int f = 0; f < 5; f++) {
-						float ang = (float) Math.toRadians(-100 + f * 22) + flap * (0.4f + f * 0.15f);
-						float len = (9 + (f == 1 || f == 2 ? 6 : 3 + f)) * u;
-						float x0 = cx + side * 3 * u;
-						float y0 = top + 10 * u;
-						float x1 = x0 + side * (float) Math.cos(ang) * -len * -1;
-						float y1 = y0 + (float) Math.sin(ang) * len * 1.2f;
-						line(c, x0, y0, x1, y1, Math.max(2, u + 1), col(hue + f * 6, 0.55f, 1.0f - f * 0.05f, a));
-					}
-				}
-				doll(c, cx, top, u, 0);
+			case HUD -> {
+				doll(c, x + s / 2, y + 4, 1, (float) Math.sin(t * 3) * 1.5f);
+				com.flyvisual.module.impl.TargetHudModule.drawPreview(c, tr, idx, x + (s - TargetHudStyles.width(idx)) / 2, y + 40, 0.6f + 0.35f * (float) Math.sin(t * 2.0f));
 			}
-			case HAT -> {
-				int top = y + s / 2 - 10 * u;
-				float wob = (float) Math.sin(t * 5.0f) * 1.2f;
-				doll(c, cx, top + 6 * u, u, wob);
-				int hc = col(hue, 0.6f, 0.9f, a);
-				int hd = col(hue, 0.7f, 0.6f, a);
-				int hx = Math.round(cx + wob);
-				int hy = top + 6 * u;
-				switch (idx % 5) {
-					case 0 -> { c.fill(hx - 4 * u, hy - 5 * u, hx + 4 * u, hy, hc); c.fill(hx - 6 * u, hy - u, hx + 6 * u, hy + u / 2 + 1, hd); }
-					case 1 -> { for (int i = 0; i < 4; i++) c.fill(hx - 4 * u + i * 2 * u, hy - (i % 2 == 0 ? 5 : 3) * u, hx - 2 * u + i * 2 * u, hy, hc); }
-					case 2 -> { c.fill(hx - 3 * u, hy - 3 * u, hx + 3 * u, hy, hc); c.fill(hx - 7 * u, hy - u, hx + 7 * u, hy + 1, hd); }
-					case 3 -> { for (int i = 0; i < 7; i++) c.fill(hx - (7 - i) * u / 2 - u, hy - i * u, hx + (7 - i) * u / 2 + u, hy - i * u + u, i % 2 == 0 ? hc : hd); }
-					default -> { c.fill(hx - 5 * u, hy - 4 * u, hx - 3 * u, hy, hc); c.fill(hx + 3 * u, hy - 4 * u, hx + 5 * u, hy, hc); c.fill(hx - 4 * u, hy - u, hx + 4 * u, hy + 1, hd); }
-				}
-			}
-			case MASK -> {
-				int top = y + s / 2 - 14 * u;
-				float wob = (float) Math.sin(t * 4.0f) * 1.2f;
-				doll(c, cx, top, u, wob);
-				int hx = Math.round(cx + wob);
-				int mc = col(hue, 0.45f, 0.95f, a);
-				int dk = col(hue, 0.6f, 0.25f, a);
-				switch (idx % 3) {
-					case 0 -> { c.fill(hx - 4 * u, top + 3 * u, hx + 4 * u, top + 5 * u, dk); c.fill(hx - 3 * u, top + 3 * u + 1, hx + 3 * u, top + 4 * u, mc); }
-					case 1 -> { c.fill(hx - 4 * u, top + 4 * u, hx + 4 * u, top + 8 * u, mc); c.fill(hx - 2 * u, top + 6 * u, hx - u, top + 7 * u, dk); c.fill(hx + u, top + 6 * u, hx + 2 * u, top + 7 * u, dk); }
-					default -> { c.fill(hx - 4 * u, top + 2 * u, hx + 4 * u, top + 8 * u, mc); c.fill(hx - 3 * u, top + 4 * u, hx - u, top + 5 * u, dk); c.fill(hx + u, top + 4 * u, hx + 3 * u, top + 5 * u, dk); }
-				}
-			}
-			case BACKPACK -> {
-				int top = y + s / 2 - 14 * u;
-				float wob = (float) Math.sin(t * 5.0f) * u * 0.8f;
-				int bx = cx + 4 * u;
-				int bc = col(hue, 0.6f, 0.85f, a);
-				c.fill(bx, Math.round(top + 9 * u + wob), bx + 6 * u, Math.round(top + 18 * u + wob), bc);
-				c.fill(bx + u, Math.round(top + 11 * u + wob), bx + 5 * u, Math.round(top + 13 * u + wob), col(hue, 0.7f, 0.55f, a));
-				doll(c, cx - u, top, u, 0);
-			}
-			case PET -> {
-				int top = y + s / 2 - 14 * u;
-				doll(c, cx - 7 * u, top, u, 0);
-				float hop = Math.abs((float) Math.sin(t * 4.5f)) * 5 * u;
-				int px = cx + 8 * u;
-				int py = Math.round(y + s - 12 * u - hop);
-				int pc = col(hue, 0.55f, 0.95f, a);
-				c.fill(px - 4 * u, py - 4 * u, px + 4 * u, py + 3 * u, pc);
-				c.fill(px - 2 * u, py - 2 * u, px - u, py - u, 0xFF101014);
-				c.fill(px + u, py - 2 * u, px + 2 * u, py - u, 0xFF101014);
-				c.fill(px - 3 * u, py + 3 * u, px + 3 * u, py + 3 * u + 1, 0x55000000);
-			}
+			case WINGS, HAT, MASK, BACKPACK, PET -> CardScene3d.draw(c, kind, idx, x, y, s, innerH(kind, s), t);
 			case CROSSHAIR -> {
 				int cc = col(hue, 0.0f, 1.0f, a);
 				switch (idx) {
@@ -272,22 +210,8 @@ final class CardArt {
 		return y + s / 2;
 	}
 
-	private static void hud(DrawContext c, TextRenderer tr, int idx, int x, int y, int s, float t, float a) {
-		MinecraftClient mc = MinecraftClient.getInstance();
-		TargetHudStyles.Data d = new TargetHudStyles.Data();
-		d.name = mc.player != null ? mc.player.getName().getString() : "Player";
-		d.frac = 0.6f + 0.35f * (float) Math.sin(t * 2.0f);
-		d.trail = Math.min(1.0f, d.frac + 0.08f);
-		d.hp = d.frac * 20.0f;
-		d.skin = skin();
-		TargetHudStyles.Opts o = new TargetHudStyles.Opts();
-		o.armor = false;
-		float sc = Math.min(0.62f, (s - 8) / (float) TargetHudStyles.width(idx));
-		doll(c, x + s / 2, y + 5, 1, (float) Math.sin(t * 3) * 1.5f);
-		c.getMatrices().push();
-		c.getMatrices().translate(x + (s - TargetHudStyles.width(idx) * sc) / 2f, y + s - 42 * sc - 6, 0);
-		c.getMatrices().scale(sc, sc, 1.0f);
-		TargetHudStyles.draw(c, tr, idx, 0, 0, a, d, o);
-		c.getMatrices().pop();
+	/** Высота области превью: у Target HUD она больше (панель вытянута), у остальных квадрат. */
+	static int innerH(Kind kind, int w) {
+		return kind == Kind.HUD ? 112 : w;
 	}
 }

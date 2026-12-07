@@ -13,7 +13,8 @@ import net.minecraft.text.Text;
  * Наведи курсор — превью оживает, убери — замирает. Клик выбирает вариант (края карточки подсвечиваются цветом темы).
  */
 public class CardPickerScreen extends Screen {
-	private static final int CARD = 96;
+	private int cw = 96;
+	private int ch = 96;
 	private static final int GAP = 8;
 	private static final int HEAD = 30;
 
@@ -34,6 +35,10 @@ public class CardPickerScreen extends Screen {
 		this.setting = setting;
 		this.kind = CardArt.of(module, setting.getName());
 		this.labels = setting.getLabels();
+		if (kind == CardArt.Kind.HUD) {
+			cw = 176;
+		}
+		ch = 17 + CardArt.innerH(kind, cw - 8) + 4 + (kind == CardArt.Kind.HUD ? 0 : 4);
 		this.animT = new float[labels.length];
 		this.hov = new float[labels.length];
 		this.sel = new float[labels.length];
@@ -42,10 +47,10 @@ public class CardPickerScreen extends Screen {
 
 	@Override
 	protected void init() {
-		cols = Math.max(1, Math.min(6, (this.width - 60 + GAP) / (CARD + GAP)));
+		cols = Math.max(1, Math.min(6, (this.width - 60 + GAP) / (cw + GAP)));
 		cols = Math.min(cols, labels.length);
-		pw = cols * (CARD + GAP) - GAP + 24;
-		ph = Math.min(this.height - 16, HEAD + 14 + ((labels.length + cols - 1) / cols) * (CARD + GAP) + 6);
+		pw = cols * (cw + GAP) - GAP + 24;
+		ph = Math.min(this.height - 16, HEAD + 14 + ((labels.length + cols - 1) / cols) * (ch + GAP) + 6);
 		px = (this.width - pw) / 2;
 		py = (this.height - ph) / 2;
 	}
@@ -59,16 +64,16 @@ public class CardPickerScreen extends Screen {
 	}
 
 	private int cardX(int i) {
-		return px + 12 + (i % cols) * (CARD + GAP);
+		return px + 12 + (i % cols) * (cw + GAP);
 	}
 
 	private int cardY(int i) {
-		return gridTop() + 4 + (i / cols) * (CARD + GAP) - (int) scroll;
+		return gridTop() + 4 + (i / cols) * (ch + GAP) - (int) scroll;
 	}
 
 	private double maxScroll() {
 		int rows = (labels.length + cols - 1) / cols;
-		return Math.max(0, rows * (CARD + GAP) + 4 - (gridBottom() - gridTop()));
+		return Math.max(0, rows * (ch + GAP) + 4 - (gridBottom() - gridTop()));
 	}
 
 	@Override
@@ -90,8 +95,8 @@ public class CardPickerScreen extends Screen {
 		for (int i = 0; i < labels.length; i++) {
 			int x = cardX(i);
 			int y = cardY(i);
-			if (y + CARD < gridTop() || y > gridBottom()) continue;
-			boolean h = mx >= x && mx < x + CARD && my >= y && my < y + CARD && my >= gridTop() && my < gridBottom();
+			if (y + ch < gridTop() || y > gridBottom()) continue;
+			boolean h = mx >= x && mx < x + cw && my >= y && my < y + ch && my >= gridTop() && my < gridBottom();
 			hov[i] += ((h ? 1.0f : 0.0f) - hov[i]) * Math.min(1.0f, dt * 14.0f);
 			sel[i] += ((i == setting.getInt() ? 1.0f : 0.0f) - sel[i]) * Math.min(1.0f, dt * 12.0f);
 			if (h) animT[i] += dt;
@@ -105,19 +110,19 @@ public class CardPickerScreen extends Screen {
 		float sl = sel[i];
 		float hv = hov[i];
 		// Края: цвет темы, мягко, без кислотной яркости
-		if (sl > 0.02f) UiShapes.roundRect(ctx, x - 2, y - 2, CARD + 4, CARD + 4, 9, UiShapes.mulA(acc, 0.55f * sl));
-		else if (hv > 0.02f) UiShapes.roundRect(ctx, x - 1, y - 1, CARD + 2, CARD + 2, 8, UiShapes.mulA(acc, 0.22f * hv));
-		UiShapes.roundRect(ctx, x, y, CARD, CARD, 7, UiShapes.lerp(MenuStyles.tile(), MenuStyles.tileHover(), hv));
+		if (sl > 0.02f) UiShapes.roundRect(ctx, x - 2, y - 2, cw + 4, ch + 4, 9, UiShapes.mulA(acc, 0.55f * sl));
+		else if (hv > 0.02f) UiShapes.roundRect(ctx, x - 1, y - 1, cw + 2, ch + 2, 8, UiShapes.mulA(acc, 0.22f * hv));
+		UiShapes.roundRect(ctx, x, y, cw, ch, 7, UiShapes.lerp(MenuStyles.tile(), MenuStyles.tileHover(), hv));
 		String name = Lang.setting(labels[i]);
-		if (textRenderer.getWidth(name) > CARD - 8) name = textRenderer.trimToWidth(name, CARD - 14) + "…";
-		ctx.drawText(textRenderer, name, x + (CARD - textRenderer.getWidth(name)) / 2, y + 5, i == setting.getInt() ? 0xFFFFFFFF : MenuStyles.text(), false);
+		if (textRenderer.getWidth(name) > cw - 8) name = textRenderer.trimToWidth(name, cw - 14) + "…";
+		ctx.drawText(textRenderer, name, x + (cw - textRenderer.getWidth(name)) / 2, y + 5, i == setting.getInt() ? 0xFFFFFFFF : MenuStyles.text(), false);
 		int ix = x + 4;
 		int iy = y + 17;
-		int is = CARD - 8;
-		is = Math.min(is, CARD - 21);
-		UiShapes.roundRect(ctx, ix, iy, is + 0, is, 5, 0x66000000);
-		ctx.enableScissor(ix, Math.max(iy, gridTop()), ix + is, Math.min(iy + is, gridBottom()));
-		CardArt.draw(ctx, textRenderer, kind, labels[i], i, ix, iy, is, animT[i], 1.0f);
+		int iw = cw - 8;
+		int ih = ch - 21;
+		UiShapes.roundRect(ctx, ix, iy, iw, ih, 5, 0x66000000);
+		ctx.enableScissor(ix, Math.max(iy, gridTop()), ix + iw, Math.min(iy + ih, gridBottom()));
+		CardArt.draw(ctx, textRenderer, kind, labels[i], i, ix, iy, iw, animT[i], 1.0f);
 		ctx.disableScissor();
 	}
 
@@ -133,7 +138,7 @@ public class CardPickerScreen extends Screen {
 			for (int i = 0; i < labels.length; i++) {
 				int x = cardX(i);
 				int y = cardY(i);
-				if (mx >= x && mx < x + CARD && my >= y && my < y + CARD) {
+				if (mx >= x && mx < x + cw && my >= y && my < y + ch) {
 					setting.set(i);
 					FlyConfig.save();
 					return true;

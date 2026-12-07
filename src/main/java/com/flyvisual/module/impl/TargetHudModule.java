@@ -51,8 +51,11 @@ public class TargetHudModule extends HudModule {
 	private float alpha;
 	private LivingEntity lastTarget;
 
+	public static TargetHudModule INSTANCE;
+
 	public TargetHudModule() {
 		super("TargetHUD", "Health and info of the entity you look at", 200, 120);
+		INSTANCE = this;
 		accentBar = addToggle("Accent bar", true);
 	}
 
@@ -160,5 +163,22 @@ public class TargetHudModule extends HudModule {
 			if (!entity.getEquippedStack(slot).isEmpty()) return true;
 		}
 		return false;
+	}
+
+	/** Превью для карточки: тот же рисунок и те же настройки (броня, полоска, проценты), что в игре. */
+	public static void drawPreview(DrawContext ctx, TextRenderer tr, int style, int px, int py, float frac) {
+		TargetHudModule me = INSTANCE;
+		MinecraftClient mc = MinecraftClient.getInstance();
+		TargetHudStyles.Data d = new TargetHudStyles.Data();
+		d.name = mc.player != null ? mc.player.getName().getString() : "Player";
+		d.hp = frac * 20.0f;
+		d.frac = frac;
+		d.trail = Math.min(1.0f, frac + 0.1f);
+		d.stacks[0] = damaged(Items.NETHERITE_HELMET, 0.12);
+		d.stacks[1] = damaged(Items.DIAMOND_CHESTPLATE, 0.45);
+		d.stacks[3] = damaged(Items.IRON_BOOTS, 0.8);
+		d.skin = mc.player != null ? mc.player.getSkinTexture() : null;
+		TargetHudStyles.Opts o = me != null ? me.opts() : new TargetHudStyles.Opts();
+		TargetHudStyles.draw(ctx, tr, style, px, py, 1.0f, d, o);
 	}
 }
