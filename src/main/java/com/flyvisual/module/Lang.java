@@ -122,7 +122,7 @@ public final class Lang {
 			Map.entry("Own Nametag", "Показывает твой ник над головой в виде от третьего лица (F5)"),
 			Map.entry("Aura", "Светящиеся 3D-фигуры вокруг персонажа. Видны в режиме от третьего лица (F5)"),
 			Map.entry("Trail", "Красивый объёмный след, который тянется за тобой при движении"),
-			Map.entry("Sky", "Своё небо: цвета, звёзды и облака вместо стандартного"),
+			Map.entry("Sky", "Живое небо: 16 атмосферных режимов с облаками, светилами и эффектами"),
 			Map.entry("Custom Chat", "Настройка чата: прозрачность фона и размер текста"),
 			Map.entry("Durability Warning", "Предупреждает, когда броня или инструмент почти сломаны"),
 			Map.entry("Server IP", "Показывает адрес сервера, на котором ты играешь"),
@@ -414,7 +414,11 @@ public final class Lang {
 			Map.entry("Rain range", "Дальность дождя"),
 			Map.entry("Puddle reflections", "Отражения в лужах"),
 			Map.entry("Rain slant", "Наклон дождя"),
-			Map.entry("HUD style", "Стиль HUD")
+			Map.entry("HUD style", "Стиль HUD"),
+			Map.entry("Sky mode", "Режим неба"),
+			Map.entry("Celestial bodies", "Солнце, луна, планеты"),
+			Map.entry("Sky effects", "Звёзды, сияние, молнии"),
+			Map.entry("Sky detail", "Детализация неба")
 	);
 
 	private Lang() {

@@ -37,7 +37,7 @@ final class CardArt {
 			case "TargetESP.Style": return Kind.ESP;
 			case "Aura.Pattern": return Kind.AURA;
 			case "Damage Particles.Type": return Kind.DAMAGE;
-			case "Sky.Sky style": return Kind.SKY;
+			case "Sky.Sky mode": return Kind.SKY;
 			case "Menu Cursor.Cursor style": return Kind.CURSOR;
 			case "Swing Animation.Swing style": return Kind.SWING;
 			default: return null;
@@ -242,15 +242,7 @@ final class CardArt {
 				String dmg = "-" + (3 + idx % 5);
 				c.drawText(tr, dmg, cx - tr.getWidth(dmg) / 2, cy(y, s) - 4 - (int) (k * 12), (Math.max(0, (int) (255 * (1 - k))) << 24) | 0xFF5555, false);
 			}
-			case SKY -> {
-				int h0 = Math.round(hue);
-				c.fillGradient(x, y, x + s, y + s, col(h0, 0.55f, 0.95f, a), col(h0 + 50, 0.5f, 0.55f, a));
-				for (int i = 0; i < 6; i++) {
-					float px = x + ((i * 37 + t * 8) % s);
-					dot(c, px, y + 8 + (i * 13) % (s / 2), 2, col(0, 0, 1, a * 0.7f));
-				}
-				c.fill(x, y + s - 14, x + s, y + s, col(120, 0.5f, 0.3f, a));
-			}
+			case SKY -> com.flyvisual.util.SkyEngine.preview(c, idx, x, y, s, t, a);
 			case CURSOR -> {
 				float px = x + s * 0.3f + (float) Math.sin(t * 2.2) * s * 0.18f;
 				float py = y + s * 0.3f + (float) Math.cos(t * 1.7) * s * 0.14f;
