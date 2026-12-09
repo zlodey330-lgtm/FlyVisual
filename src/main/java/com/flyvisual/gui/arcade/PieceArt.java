@@ -60,7 +60,7 @@ final class PieceArt {
 				rect(46, 5, 54, 26), rect(40, 10, 60, 17), base, base2};
 	}
 
-	private static void fillPoly(DrawContext c, float[] p, int ox, int oy, float s, int argb, int clipL, int clipR) {
+	static void fillPoly(DrawContext c, float[] p, int ox, int oy, float s, int argb, int clipL, int clipR) {
 		int n = p.length / 2;
 		float minY = 1e9f, maxY = -1e9f;
 		for (int i = 0; i < n; i++) {

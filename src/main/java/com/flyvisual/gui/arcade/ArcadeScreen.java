@@ -10,8 +10,8 @@ import net.minecraft.client.gui.screen.Screen;
 /** Главная вкладка «Мини-игры»: карточки игр с живыми превью, опыт игрока и статистика. Магазин и квесты подключаются сюда же. */
 public class ArcadeScreen extends ArcadeBase {
 	private static final String[] NAMES = {"Шашки", "Шахматы", "Дурак", "Переводной дурак"};
-	private static final String[] SUBS = {"Правила на выбор, 4 уровня бота", "Полные правила, 4 уровня бота", "Скоро", "Скоро"};
-	private static final boolean[] READY = {true, true, false, false};
+	private static final String[] SUBS = {"Правила на выбор, 4 уровня бота", "Полные правила, 4 уровня бота", "Подкидной, джокеры, 4 карты", "Перевод карт, 4 уровня бота"};
+	private static final boolean[] READY = {true, true, true, true};
 	private final float[] hov = new float[NAMES.length];
 	private final float[] anim = new float[NAMES.length];
 	private long last = System.nanoTime();
@@ -33,8 +33,8 @@ public class ArcadeScreen extends ArcadeBase {
 		UiShapes.roundRect(c, px, py, pw, ph, 8, MenuStyles.panel());
 		text(c, "Мини-игры", px + 14, py + 12, MenuStyles.text(), 1.6f);
 		xpBadge(c, px + pw - 12, py + 12);
-		int[] sh = ArcadeStore.stat("checkers"), sc = ArcadeStore.stat("chess");
-		c.drawText(textRenderer, "Шашки: побед " + sh[1] + " из " + sh[0] + "   Шахматы: побед " + sc[1] + " из " + sc[0], px + 14, py + 38, MenuStyles.textDim(), false);
+		int[] sh = ArcadeStore.stat("checkers"), sc = ArcadeStore.stat("chess"), sd = ArcadeStore.stat("durak");
+		c.drawText(textRenderer, "Побед: шашки " + sh[1] + "/" + sh[0] + "   шахматы " + sc[1] + "/" + sc[0] + "   дурак " + sd[1] + "/" + sd[0], px + 14, py + 38, MenuStyles.textDim(), false);
 		int cw = (pw - 28 - 3 * 8) / 4, ch = ph - 100;
 		for (int i = 0; i < NAMES.length; i++) {
 			int x = px + 14 + i * (cw + 8), y = py + 56;
@@ -83,8 +83,35 @@ public class ArcadeScreen extends ArcadeBase {
 				PieceArt.draw(c, 6, true, x + w / 2 - ps - 2, y + h / 2 - ps / 2 + (int) bob, ps, 1f);
 				PieceArt.draw(c, 2, false, x + w / 2 + 2, y + h / 2 - ps / 2 - (int) bob, ps, 1f);
 			}
-			default -> centerText(c, "?", x + w / 2, y + h / 2 - 8, MenuStyles.textOff(), 2.2f);
+			default -> {
+				int cwd = Math.max(18, s * 3 / 8), chh = cwd * 10 / 7;
+				float bob = (float) Math.sin(t * 3) * 3;
+				int mx = x + w / 2, my = y + h / 2 - chh / 2;
+				cardArt(c, mx - cwd - cwd / 4, my + (int) bob + 4, cwd, chh, 0, false);
+				cardArt(c, mx - cwd / 2, my - (int) bob, cwd, chh, 1, false);
+				cardArt(c, mx + cwd / 4, my + (int) bob + 4, cwd, chh, i == 3 ? 4 : 2, i == 2);
+				if (i == 3) {
+					float[] arrow = {0, 35, 58, 35, 58, 8, 100, 50, 58, 92, 58, 65, 0, 65};
+					int as = Math.max(14, s / 5);
+					PieceArt.fillPoly(c, arrow, x + w - as - 4 + (int) (Math.sin(t * 5) * 2), y + 4, as / 100f, 0xFFFFFFFF, Integer.MIN_VALUE, Integer.MAX_VALUE);
+				}
+			}
 		}
+	}
+
+	private void cardArt(DrawContext c, int x, int y, int w, int h, int suit, boolean trump) {
+		UiShapes.roundRect(c, x + 1, y + 2, w, h, 4, 0x55000000);
+		UiShapes.roundRect(c, x - 1, y - 1, w + 2, h + 2, 5, trump ? 0xFFE2B341 : 0xFF14161C);
+		if (suit == 4) {
+			UiShapes.roundRect(c, x, y, w, h, 4, 0xFF2D1B55);
+			SuitArt.star(c, x + w / 5, y + h / 2 - w * 3 / 10, w * 3 / 5, 0xFFFFD25A);
+			return;
+		}
+		UiShapes.roundRect(c, x, y, w, h, 4, 0xFFF4F0E8);
+		int col = suit == 1 || suit == 2 ? 0xFFD3343C : 0xFF1B1E29;
+		int sz = w / 2;
+		SuitArt.draw(c, suit, x + (w - sz) / 2, y + h / 2 - sz / 2, sz, col);
+		SuitArt.draw(c, suit, x + 3, y + 3, Math.max(5, w / 5), col);
 	}
 
 	private void disc(DrawContext c, int x, int y, int cell, boolean white) {
@@ -99,5 +126,7 @@ public class ArcadeScreen extends ArcadeBase {
 		if (id == 100) close();
 		else if (id == 0) mc.setScreen(new CheckersScreen(this));
 		else if (id == 1) mc.setScreen(new ChessScreen(this));
+		else if (id == 2) mc.setScreen(new DurakScreen(this, 0));
+		else if (id == 3) mc.setScreen(new DurakScreen(this, 1));
 	}
 }
