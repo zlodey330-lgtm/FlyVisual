@@ -39,11 +39,11 @@ final class EspModels {
 		return (float) Math.cos(v);
 	}
 
-	private static float frac(float v) {
+	static float frac(float v) {
 		return v - (float) Math.floor(v);
 	}
 
-	private static float[] mix(float[] a, float[] b, float t) {
+	static float[] mix(float[] a, float[] b, float t) {
 		return new float[]{a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t};
 	}
 
@@ -51,7 +51,7 @@ final class EspModels {
 	private static final float[] HV = {0.0f, 0.0f, 1.0f};
 
 	/** Горизонтальный базис, наклонённый вокруг X на tilt и повёрнутый вокруг Y на spin. */
-	private static float[][] basis(float tilt, float spin) {
+	static float[][] basis(float tilt, float spin) {
 		float ct = cos(tilt);
 		float st = sin(tilt);
 		float cs = cos(spin);
@@ -165,31 +165,6 @@ final class EspModels {
 
 	// ---------- Гироскоп ----------
 
-	static void gyro(EspGfx g, P p) {
-		float cy = p.y + p.h * 0.55f;
-		float R0 = p.h * 0.38f + p.w * 0.3f;
-		float[] radii = {R0, R0 * 1.09f, R0 * 1.18f};
-		float[][][] bs = {
-				basis(0.0f, 0.0f),
-				basis(1.5708f, p.t * 0.7f),
-				basis(1.05f + 0.25f * sin(p.t * 0.8f), -p.t * 0.9f)};
-		float[] speeds = {0.5f, 0.38f, 0.62f};
-		float[][] cols = {p.c1, p.c2, p.c1};
-		for (int i = 0; i < 3; i++) {
-			float head = frac(p.t * speeds[i] + i * 0.31f);
-			g.ringTube(p.x, cy, p.z, bs[i][0], bs[i][1], radii[i], 0.014f * p.sc, 56, 4, cols[i], 0.95f * p.a * p.gl, head, 0.22f);
-			float th = head * TAU;
-			float c = cos(th) * radii[i];
-			float s = sin(th) * radii[i];
-			float bx = p.x + c * bs[i][0][0] + s * bs[i][1][0];
-			float by = cy + c * bs[i][0][1] + s * bs[i][1][1];
-			float bz = p.z + c * bs[i][0][2] + s * bs[i][1][2];
-			g.sphere(bx, by, bz, 0.04f * p.sc, p.cw, 0.95f * p.a, 5, 8, 0.4f);
-			g.glow(bx, by, bz, 0.2f * p.sc, cols[i], 0.5f * p.a * p.gl);
-		}
-		g.glow(p.x, cy, p.z, R0 * 0.9f, p.c1, 0.05f * p.a * p.gl);
-	}
-
 	// ---------- Кристалл ----------
 
 	static void crystal(EspGfx g, P p) {
@@ -286,31 +261,6 @@ final class EspModels {
 	}
 
 	// ---------- Сфера ----------
-
-	static void sphere(EspGfx g, P p) {
-		float cy = p.y + p.h * 0.5f;
-		float R = p.h * 0.5f + 0.22f;
-		float pulse = 0.85f + 0.15f * sin(p.t * 2.5f);
-		g.sphere(p.x, cy, p.z, R * 0.985f, p.c1, 0.07f * p.a, 8, 14, 1.4f);
-		// меридианы
-		for (int i = 0; i < 4; i++) {
-			float phi = i * 0.7854f + p.t * 0.3f;
-			float[] u = {cos(phi), 0.0f, sin(phi)};
-			float[] v = {0.0f, 1.0f, 0.0f};
-			g.ringTube(p.x, cy, p.z, u, v, R, 0.010f * p.sc, 48, 4, i % 2 == 0 ? p.c1 : p.c2, 0.6f * p.a * p.gl * pulse,
-					frac(p.t * 0.35f + i * 0.25f), 0.35f);
-		}
-		// параллели с бегущей по широтам волной яркости
-		float[] lats = {-1.0472f, -0.5236f, 0.0f, 0.5236f, 1.0472f};
-		for (int i = 0; i < lats.length; i++) {
-			float lam = lats[i];
-			float wave = 0.4f + 0.6f * (0.5f + 0.5f * sin(p.t * 2.0f - lam * 3.0f));
-			float[] v = {0.0f, 0.0f, (i % 2 == 0) ? 1.0f : -1.0f};
-			g.ringTube(p.x, cy + R * sin(lam), p.z, HU, v, R * cos(lam), 0.010f * p.sc, 44, 4, p.c1, 0.7f * p.a * p.gl * wave,
-					frac(p.t * 0.3f + i * 0.2f), 0.3f);
-		}
-		g.glow(p.x, cy, p.z, R * 0.8f, p.c1, 0.07f * p.a * p.gl);
-	}
 
 	// ---------- Воронка ----------
 

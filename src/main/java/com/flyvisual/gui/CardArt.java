@@ -101,7 +101,7 @@ final class CardArt {
 				doll(c, x + s / 2, y + 4, 1, (float) Math.sin(t * 3) * 1.5f);
 				com.flyvisual.module.impl.TargetHudModule.drawPreview(c, tr, idx, x + (s - TargetHudStyles.width(idx)) / 2, y + 40, 0.6f + 0.35f * (float) Math.sin(t * 2.0f));
 			}
-			case WINGS, HAT, MASK, BACKPACK, PET -> CardScene3d.draw(c, kind, idx, x, y, s, innerH(kind, s), t);
+			case WINGS, HAT, MASK, BACKPACK, PET, ESP -> CardScene3d.draw(c, kind, idx, x, y, s, innerH(kind, s), t);
 			case CROSSHAIR -> {
 				int cc = col(hue, 0.0f, 1.0f, a);
 				switch (idx) {
@@ -152,15 +152,6 @@ final class CardArt {
 					dot(c, cx + (float) Math.cos(an) * r, py, 3, col(hue + i * 4, 0.6f, 1.0f, a * (1 - k)));
 				}
 				dot(c, cx, cy(y, s), Math.max(1, (int) (8 * (1 - k))), col(hue, 0.1f, 1.0f, a));
-			}
-			case ESP -> {
-				doll(c, cx, y + s / 2 - 14 * u, u, 0);
-				for (int i = 0; i < 4; i++) {
-					double an = t * 2.5 + i * Math.PI / 2;
-					float px = cx + (float) Math.cos(an) * s * 0.34f;
-					float py = y + s / 2 + (float) Math.sin(an) * 6 - (idx % 2 == 0 ? 0 : 10);
-					dot(c, px, py, 4, col(hue + i * 20, 0.6f, 1.0f, a));
-				}
 			}
 			case AURA -> {
 				doll(c, cx, y + s / 2 - 14 * u, u, 0);

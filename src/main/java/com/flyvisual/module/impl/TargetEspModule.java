@@ -25,7 +25,7 @@ import org.joml.Matrix4f;
  * Модели собраны из мягких свечений, лент, шаров и трубок (см. EspGfx / EspModels).
  */
 public class TargetEspModule extends Module {
-	private static final String[] STYLES = {"Души", "Шляпа", "Гироскоп", "Кристалл", "Змей", "Сфера", "Воронка"};
+	private static final String[] STYLES = {"Души", "Шляпа", "Гироскоп", "Кристалл", "Змей", "Сфера", "Воронка", "Магический круг", "ДНК", "Звездопад", "Голо-куб", "Нимб", "Плазма"};
 	/** Сколько тиков ждём подтверждения урона после удара (запас на пинг). */
 	private static final int HIT_WINDOW_TICKS = 20;
 
@@ -87,8 +87,11 @@ public class TargetEspModule extends Module {
 	private long lastNanos = System.nanoTime();
 	private double animT;
 
+	public static TargetEspModule INSTANCE;
+
 	public TargetEspModule() {
 		super("TargetESP", "Visual effect around your target");
+		INSTANCE = this;
 
 		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
 			if (world.isClient() && isEnabled() && player == mc().player
@@ -240,11 +243,17 @@ public class TargetEspModule extends Module {
 		try {
 			switch (style.getInt()) {
 				case 1 -> EspModels.hat(gfx, p);
-				case 2 -> EspModels.gyro(gfx, p);
+				case 2 -> EspModels2.gyro(gfx, p);
 				case 3 -> EspModels.crystal(gfx, p);
 				case 4 -> EspModels.serpent(gfx, p);
-				case 5 -> EspModels.sphere(gfx, p);
+				case 5 -> EspModels2.sphere(gfx, p);
 				case 6 -> EspModels.funnel(gfx, p);
+				case 7 -> EspModels2.runeCircle(gfx, p);
+				case 8 -> EspModels2.helix(gfx, p);
+				case 9 -> EspModels2.starfall(gfx, p);
+				case 10 -> EspModels2.holoCube(gfx, p);
+				case 11 -> EspModels2.halo(gfx, p);
+				case 12 -> EspModels2.plasma(gfx, p);
 				default -> EspModels.souls(gfx, p);
 			}
 			solidBuf.emit(solidOut, m);
@@ -254,6 +263,58 @@ public class TargetEspModule extends Module {
 			addBuf.n = 0;
 			solidOut.flush();
 			addOut.flush();
+		}
+	}
+
+	/**
+	 * Превью для карточки: тот же код сцен. Начало координат — у ног персонажа, «камера» стоит спереди
+	 * (на +Z), поэтому свечения и ленты повёрнуты лицом к зрителю.
+	 */
+	public static void preview(MatrixStack ms, int index, float t) {
+		TargetEspModule me = INSTANCE;
+		if (me == null) return;
+		float camY = 1.0f;
+		float camZ = 6.0f;
+		EspModels.P p = me.frame;
+		p.x = 0.0f;
+		p.y = -camY;
+		p.z = -camZ;
+		p.h = 1.8f;
+		p.w = 0.6f;
+		p.t = t + 3.0f;
+		p.a = 1.0f;
+		p.sc = me.scale.getFloat();
+		p.gl = me.glow.getFloat();
+		me.pickColors(p, p.t);
+		me.solidBuf.n = 0;
+		me.addBuf.n = 0;
+		ms.push();
+		ms.translate(0.0, camY, camZ);
+		Matrix4f m = ms.peek().getPositionMatrix();
+		try {
+			switch (index) {
+				case 1 -> EspModels.hat(me.gfx, p);
+				case 2 -> EspModels2.gyro(me.gfx, p);
+				case 3 -> EspModels.crystal(me.gfx, p);
+				case 4 -> EspModels.serpent(me.gfx, p);
+				case 5 -> EspModels2.sphere(me.gfx, p);
+				case 6 -> EspModels.funnel(me.gfx, p);
+				case 7 -> EspModels2.runeCircle(me.gfx, p);
+				case 8 -> EspModels2.helix(me.gfx, p);
+				case 9 -> EspModels2.starfall(me.gfx, p);
+				case 10 -> EspModels2.holoCube(me.gfx, p);
+				case 11 -> EspModels2.halo(me.gfx, p);
+				case 12 -> EspModels2.plasma(me.gfx, p);
+				default -> EspModels.souls(me.gfx, p);
+			}
+			me.solidBuf.emit(me.solidOut, m);
+			me.addBuf.emit(me.addOut, m);
+		} finally {
+			me.solidBuf.n = 0;
+			me.addBuf.n = 0;
+			me.solidOut.flush();
+			me.addOut.flush();
+			ms.pop();
 		}
 	}
 }

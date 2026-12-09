@@ -3,6 +3,7 @@ package com.flyvisual.gui;
 import com.flyvisual.module.impl.BackpackModule;
 import com.flyvisual.module.impl.HatModule;
 import com.flyvisual.module.impl.MaskModule;
+import com.flyvisual.module.impl.TargetEspModule;
 import com.flyvisual.module.impl.WingsModule;
 import com.flyvisual.util.CosmeticAnchor;
 import com.flyvisual.util.Draw3d;
@@ -100,6 +101,11 @@ final class CardScene3d {
 				yaw = 180.0f + 22.0f + 12.0f * (float) Math.sin(t * 1.3f);
 				focus = 1.62f;
 			}
+			case ESP -> {
+				scale = side / 3.1f;
+				yaw = 180.0f;
+				focus = 1.0f;
+			}
 			case PET -> {
 				scale = side / 2.0f;
 				yaw = 180.0f + 28.0f + t * 34.0f;
@@ -131,6 +137,7 @@ final class CardScene3d {
 			}
 			float air = 0.4f + 0.6f * smooth(t * 1.6f);
 			switch (kind) {
+				case ESP -> TargetEspModule.preview(ms, idx, t);
 				case WINGS -> WingsModule.previewDraw(ms, idx, t, air);
 				case HAT -> HatModule.preview(ms, SOLID, idx);
 				case MASK -> MaskModule.preview(ms, SOLID, idx, t);
