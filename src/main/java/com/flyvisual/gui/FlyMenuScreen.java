@@ -265,6 +265,8 @@ public class FlyMenuScreen extends Screen {
 			if (mx >= x && mx < x + w) {
 				if (i == ModuleCategory.CONFIGS) {
 					MinecraftClient.getInstance().setScreen(new ConfigsScreen(this));
+				} else if (i == ModuleCategory.MINIGAMES) {
+					MinecraftClient.getInstance().setScreen(new com.flyvisual.gui.arcade.ArcadeScreen(this));
 				} else {
 					setTab(i);
 				}

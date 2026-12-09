@@ -6,9 +6,10 @@ import java.util.Map;
 /** Вкладки главного меню и то, в какую вкладку попадает каждая функция. */
 public final class ModuleCategory {
 	/** Индекс 0 = «Все». Последняя вкладка («Конфиги») открывает окно конфигов. */
-	public static final String[] TABS = {"Все", "HUD", "Визуалы", "Бой", "Мир", "Косметика", "Утилиты", "Меню", "Конфиги"};
+	public static final String[] TABS = {"Все", "HUD", "Визуалы", "Бой", "Мир", "Косметика", "Утилиты", "Меню", "Мини-игры", "Конфиги"};
 	public static final int ALL = 0;
 	public static final int CONFIGS = TABS.length - 1;
+	public static final int MINIGAMES = TABS.length - 2;
 	private static final int HUD = 1, VIS = 2, COMBAT = 3, WORLD = 4, COSM = 5, UTIL = 6, MENU = 7;
 	private static final Map<String, Integer> MAP = new HashMap<>();
 
