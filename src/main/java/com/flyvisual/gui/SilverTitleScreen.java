@@ -1,6 +1,6 @@
 package com.flyvisual.gui;
 
-import com.flyvisual.module.impl.LiveSplashModule;
+import com.flyvisual.module.impl.ThemeSwitch;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -45,8 +45,8 @@ public class SilverTitleScreen extends Screen {
 	private static final float HALF_PI = 1.5707964f;
 
 	// 0 одиночная, 1 сетевая, 2 настройки, 3 выход, 4 повтор анимации, 5 ник
-	private static final int COUNT = 6;
-	private static final String[] LABELS = {"Одиночная игра", "Сетевая игра", "Настройки", "Выход", "Повторить анимацию", ""};
+	private static final int COUNT = 7;
+	private static final String[] LABELS = {"Одиночная игра", "Сетевая игра", "Настройки", "Выход", "Повторить анимацию", "", "Оформление"};
 
 	private static final float REPLAY_TRIGGER = 2.4f;
 	private static final float INTRO_FLASH = REPLAY_TRIGGER + IntroFx.BOOM;
@@ -126,8 +126,13 @@ public class SilverTitleScreen extends Screen {
 		return t * t * (3.0f - 2.0f * t);
 	}
 
+	/** Ширина основных кнопок (в единицах масштаба). */
+	private static final float MAIN_W = 172.0f;
+
 	private float uiScale() {
-		return Math.max(0.8f, Math.min(1.9f, Math.min(width / 480.0f, height / 270.0f)));
+		// Масштаб считается по обеим сторонам с запасом: стопка кнопок, ник сверху и нижние кнопки
+		// всегда помещаются и не налезают друг на друга при любом разрешении
+		return Math.max(0.7f, Math.min(1.45f, Math.min(width / 560.0f, height / 330.0f)));
 	}
 
 	/** Плавное появление элемента через delay секунд после начала. */
@@ -167,6 +172,7 @@ public class SilverTitleScreen extends Screen {
 			case 2 -> mc.setScreen(new OptionsScreen(this, mc.options));
 			case 3 -> mc.scheduleStop();
 			case 5 -> mc.setScreen(new AccountsScreen(this));
+			case 6 -> mc.setScreen(new TitleSettingsScreen(this));
 			default -> restartIntro();
 		}
 	}
@@ -298,14 +304,17 @@ public class SilverTitleScreen extends Screen {
 	}
 
 	private void layout(float s) {
-		float bw = 190.0f * s;
-		float bh = 40.0f * s;
-		float gap = 12.0f * s;
+		float bw = MAIN_W * s;
+		float bh = 34.0f * s;
+		float gap = 10.0f * s;
 		float x = 28.0f * s;
-		float y0 = height / 2.0f - (3 * bh + 2 * gap) / 2.0f + 18.0f * s;
+		float y0 = height / 2.0f - (3 * bh + 2 * gap) / 2.0f + 14.0f * s;
 		for (int i = 0; i < 3; i++) set(i, x, y0 + i * (bh + gap), bw, bh);
-		set(3, width - 28.0f * s - 104.0f * s, height - 28.0f * s - 34.0f * s, 104.0f * s, 34.0f * s);
-		set(4, x, height - 28.0f * s - 30.0f * s, 186.0f * s, 30.0f * s);
+		float sw = 108.0f * s;
+		float sh = 30.0f * s;
+		set(3, width - 28.0f * s - sw, height - 28.0f * s - sh, sw, sh);
+		set(6, width - 28.0f * s - sw, height - 28.0f * s - 2.0f * sh - 8.0f * s, sw, sh);
+		set(4, x, height - 28.0f * s - sh, 158.0f * s, sh);
 		float chipW = 36.0f * s + (textRenderer != null ? textRenderer.getWidth(nameText) * 1.0f : 40.0f) + 18.0f * s;
 		set(5, 28.0f * s, 24.0f * s, chipW, 30.0f * s);
 	}
@@ -407,6 +416,15 @@ public class SilverTitleScreen extends Screen {
 					fx.rotRect(cx + (float) Math.cos(ang) * 8.8f * u, cy + (float) Math.sin(ang) * 8.8f * u, 1.8f * u, 2.2f * u, ang - HALF_PI, c);
 				}
 			}
+			case 6 -> {
+				// ползунки: три линии с кружками
+				for (int k = 0; k < 3; k++) {
+					float ly = cy + (k - 1) * 5.6f * u;
+					fx.rect(cx - 7.0f * u, ly - 0.7f * u, cx + 7.0f * u, ly + 0.7f * u, QuadBatch.fade(c, 0.6f));
+					float kx = cx + (k == 0 ? -2.5f : k == 1 ? 3.5f : -0.5f) * u;
+					fx.disc(kx, ly, 2.2f * u, c);
+				}
+			}
 			case 3 -> {
 				fx.arc(cx, cy, 4.6f * u, 6.4f * u, -HALF_PI + 0.7f, -HALF_PI + TWO_PI - 0.7f, c, c);
 				fx.rect(cx - 0.9f * u, cy - 8.0f * u, cx + 0.9f * u, cy - 0.5f * u, c);
@@ -430,7 +448,7 @@ public class SilverTitleScreen extends Screen {
 
 	private float titleCenterX() {
 		float s = uiScale();
-		float left = 28.0f * s + 190.0f * s + 24.0f * s;
+		float left = 28.0f * s + MAIN_W * s + 24.0f * s;
 		return (left + width) / 2.0f;
 	}
 

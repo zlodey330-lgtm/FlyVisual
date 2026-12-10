@@ -2,7 +2,7 @@ package com.flyvisual.mixin;
 
 import com.flyvisual.gui.IntroFx;
 import com.flyvisual.gui.OverlaySync;
-import com.flyvisual.module.impl.LiveSplashModule;
+import com.flyvisual.module.impl.ThemeSwitch;
 import com.flyvisual.gui.SilverIntro;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -108,7 +108,7 @@ public class SplashOverlayMixin {
 		if (!com.flyvisual.module.impl.ThemeSwitch.splashActive()) return;
 		flyvisual$tickClock();
 		if (reloadCompleteTime > -1L) {
-			if (flyvisual$triggerClock < 0.0f && flyvisual$clock >= LiveSplashModule.minSeconds()) {
+			if (flyvisual$triggerClock < 0.0f && flyvisual$clock >= ThemeSwitch.minSeconds()) {
 				flyvisual$triggerClock = flyvisual$clock;
 			}
 			long nowMs = Util.getMeasuringTimeMs();
@@ -142,7 +142,7 @@ public class SplashOverlayMixin {
 			flyvisual$silver.draw(ctx.getMatrices(), w, h, ti, trigger, s, p, reloading ? 0.35f : 0.0f);
 		} else {
 			flyvisual$fx.setFadeIn(reloading ? 0.35f : 0.0f);
-			flyvisual$fx.setChime(LiveSplashModule.chime());
+			flyvisual$fx.setChime(ThemeSwitch.chime());
 			flyvisual$fx.draw(ctx.getMatrices(), w, h, ti, trigger, s, p);
 		}
 

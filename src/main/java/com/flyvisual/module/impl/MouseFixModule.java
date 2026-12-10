@@ -13,6 +13,7 @@ public class MouseFixModule extends Module {
 	private long lastNanos;
 	private float avgMs = 16.0f;
 	private boolean busy;
+	private long screenSeenNanos;
 
 	public MouseFixModule() {
 		super("Mouse Fix", "Reduces mouse delay when FPS drops or in fullscreen");
@@ -29,7 +30,14 @@ public class MouseFixModule extends Module {
 
 		if (!isEnabled() || busy) return;
 		MinecraftClient client = MinecraftClient.getInstance();
-		if (client.player == null || client.currentScreen != null || !client.mouse.isCursorLocked()) return;
+		// Пока открыт экран (кейс, инвентарь) и секунду после его закрытия события не опрашиваем:
+		// опрос внутри кадра в момент смены экрана запускал обработчики в неудобный момент
+		if (client.currentScreen != null || client.getOverlay() != null) {
+			screenSeenNanos = now;
+			return;
+		}
+		if (now - screenSeenNanos < 1_000_000_000L) return;
+		if (client.player == null || !client.mouse.isCursorLocked()) return;
 		if (avgMs < 22.0f && !client.getWindow().isFullscreen()) return;
 
 		busy = true;

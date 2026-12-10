@@ -17,21 +17,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** FPS Boost: отдельные виды частиц и частицы блоков можно выключить. */
 @Mixin(ParticleManager.class)
 public class FpsParticleMixin {
+	/**
+	 * Скрытые частицы не возвращают null: ваниль (фейерверк и др.) сразу вызывает методы у результата,
+	 * и это вылетало с NullPointerException. Частица создаётся и тут же гаснет, не доживая до отрисовки.
+	 */
 	@Inject(method = "addParticle(Lnet/minecraft/particle/ParticleEffect;DDDDDD)Lnet/minecraft/client/particle/Particle;",
-			at = @At("HEAD"), cancellable = true)
+			at = @At("RETURN"))
 	private void fpsboost$hideParticle(ParticleEffect parameters, double x, double y, double z,
 									   double vx, double vy, double vz, CallbackInfoReturnable<Particle> cir) {
-		if (MobConfig.on() && com.flyvisual.fpsboost.FpsExtra.warmupActive()) {
-			cir.setReturnValue(null);
-			return;
-		}
-		if (MobConfig.on() && MobConfig.hideBlockParticles && parameters instanceof BlockStateParticleEffect) {
-			cir.setReturnValue(null);
-			return;
-		}
-		if ((MobConfig.on() && MobConfig.hasHiddenParticles()) && MobConfig.isParticleHidden(parameters.getType())) {
-			cir.setReturnValue(null);
-		}
+		Particle p = cir.getReturnValue();
+		if (p == null || !MobConfig.on()) return;
+		boolean hide = com.flyvisual.fpsboost.FpsExtra.warmupActive()
+				|| (MobConfig.hideBlockParticles && parameters instanceof BlockStateParticleEffect)
+				|| (MobConfig.hasHiddenParticles() && MobConfig.isParticleHidden(parameters.getType()));
+		if (hide) p.markDead();
 	}
 
 	@Inject(method = "addBlockBreakParticles(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;)V",

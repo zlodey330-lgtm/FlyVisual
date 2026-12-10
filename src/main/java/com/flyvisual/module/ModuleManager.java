@@ -178,9 +178,6 @@ public final class ModuleManager {
 		MODULES.add(capes);
 		MODULES.add(new AuraModule());
 		MODULES.add(new com.flyvisual.module.impl.OwnNametagModule());
-		MODULES.add(new com.flyvisual.module.impl.LiveSplashModule());
-		MODULES.add(new com.flyvisual.module.impl.ClassicThemeModule());
-		MODULES.add(new com.flyvisual.module.impl.SilverThemeModule());
 		MODULES.add(new TrailModule());
 		MODULES.add(sky);
 		MODULES.add(weather);

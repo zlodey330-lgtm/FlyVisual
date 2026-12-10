@@ -1,52 +1,70 @@
 package com.flyvisual.module.impl;
 
-import com.flyvisual.gui.FlyTitleScreen;
-import com.flyvisual.gui.SilverTitleScreen;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
+import com.flyvisual.config.FlyConfig;
+import com.flyvisual.gui.IntroFx;
 
 /**
- * Переключатель двух тем оформления: классической (фиолетовой) и «Серебро». Темы взаимоисключающие: включение одной
- * выключает другую. Здесь же проверка согласованности (например, после загрузки старого конфига) и
- * мгновенная замена открытого главного меню при переключении без перезапуска игры.
+ * Настройки оформления главного меню и экрана загрузки. Раньше это были отдельные модули в меню клиента,
+ * теперь всё хранится в конфиге и меняется прямо в главном меню (кнопка «Оформление»).
  */
 public final class ThemeSwitch {
-	static SilverThemeModule silver;
-	static ClassicThemeModule classic;
-	/** Защита от рекурсии, когда одна тема выключает другую. */
-	static boolean busy;
-
 	private ThemeSwitch() {
 	}
 
-	/** Включена ли тема «Серебро» (она главнее, если по ошибке включены обе). */
+	/** Один раз переносит старые настройки модулей («Silver Theme», «Live Splash») в новые поля. */
+	private static void migrate() {
+		FlyConfig c = FlyConfig.get();
+		if (c.titleTheme < 0) c.titleTheme = c.modules.getOrDefault("Silver Theme", false) ? 1 : 0;
+		if (c.liveSplash < 0) c.liveSplash = c.modules.getOrDefault("Live Splash", true) ? 1 : 0;
+	}
+
+	/** Включена ли тема «Серебро». */
 	public static boolean silver() {
-		SilverThemeModule m = silver;
-		return m != null && m.isEnabled();
+		migrate();
+		return FlyConfig.get().titleTheme == 1;
+	}
+
+	public static void setSilver(boolean on) {
+		migrate();
+		FlyConfig.get().titleTheme = on ? 1 : 0;
+		FlyConfig.save();
+	}
+
+	/** Включена ли живая заставка (в теме «Серебро» она всегда включена). */
+	public static boolean liveSplash() {
+		migrate();
+		return FlyConfig.get().liveSplash == 1;
+	}
+
+	public static void setLiveSplash(boolean on) {
+		migrate();
+		FlyConfig.get().liveSplash = on ? 1 : 0;
+		FlyConfig.save();
 	}
 
 	/** Показывать ли свою заставку вместо экрана Mojang. */
 	public static boolean splashActive() {
-		return silver() || LiveSplashModule.active();
+		return silver() || liveSplash();
 	}
 
-	/** Приводит состояние в порядок и меняет открытое главное меню на меню нужной темы. Вызывается каждый тик. */
-	static void tick(MinecraftClient client) {
-		if (silver != null && classic != null && !busy) {
-			busy = true;
-			try {
-				if (silver.isEnabled() && classic.isEnabled()) classic.setEnabled(false);
-				else if (!silver.isEnabled() && !classic.isEnabled()) classic.setEnabled(true);
-			} finally {
-				busy = false;
-			}
-		}
-		Screen cur = client.currentScreen;
-		if (cur == null) return;
-		if (silver() && !SilverTitleScreen.failed && cur instanceof FlyTitleScreen) {
-			client.setScreen(new SilverTitleScreen());
-		} else if (!silver() && cur instanceof SilverTitleScreen) {
-			client.setScreen(new FlyTitleScreen());
-		}
+	/** Минимум секунд, сколько показывается анимация (даже если загрузка быстрая). */
+	public static float minSeconds() {
+		float v = FlyConfig.get().splashSeconds;
+		return v < 1.0f || v > 6.0f ? IntroFx.CHARGE_MIN : v;
+	}
+
+	public static void setMinSeconds(float v) {
+		FlyConfig.get().splashSeconds = Math.max(1.0f, Math.min(6.0f, Math.round(v * 10.0f) / 10.0f));
+		FlyConfig.save();
+	}
+
+	/** Играть ли звук в момент вспышки. */
+	public static boolean chime() {
+		return FlyConfig.get().splashChime;
+	}
+
+	public static void setChime(boolean on) {
+		FlyConfig.get().splashChime = on;
+		FlyConfig.save();
 	}
 }

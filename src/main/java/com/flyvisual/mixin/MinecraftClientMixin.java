@@ -23,15 +23,13 @@ public class MinecraftClientMixin {
 				return module.createScreen();
 			}
 		}
-		// Тема «Серебро»: своё серое главное меню
-		if (screen != null && screen.getClass() == TitleScreen.class && com.flyvisual.module.impl.ThemeSwitch.silver()
-				&& !com.flyvisual.gui.SilverTitleScreen.failed) {
-			return new com.flyvisual.gui.SilverTitleScreen();
-		}
-		// Новое главное меню вместо ванильного (если оно не отключилось из-за ошибки)
-		if (screen != null && screen.getClass() == TitleScreen.class
-				&& !com.flyvisual.gui.FlyTitleScreen.failed) {
-			return new com.flyvisual.gui.FlyTitleScreen();
+		// Главное меню: ванильное (и «пустой» экран вне мира, который ваниль превращает в ванильное меню)
+		// всегда заменяется своим. Так Esc из любого раздела возвращает в меню клиента.
+		boolean vanillaTitle = screen != null && screen.getClass() == TitleScreen.class;
+		boolean nothingOutside = screen == null && ((MinecraftClient) (Object) this).world == null;
+		if (vanillaTitle || nothingOutside) {
+			Screen own = com.flyvisual.gui.TitleNav.create();
+			if (own != null) return own;
 		}
 		return screen;
 	}

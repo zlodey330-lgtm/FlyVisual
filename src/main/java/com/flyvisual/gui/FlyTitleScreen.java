@@ -1,6 +1,6 @@
 package com.flyvisual.gui;
 
-import com.flyvisual.module.impl.LiveSplashModule;
+import com.flyvisual.module.impl.ThemeSwitch;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -81,6 +81,7 @@ public class FlyTitleScreen extends Screen {
 	private float time;
 	private float menuT;
 	private boolean intro;
+	private final TitleSettingsButton settingsBtn = new TitleSettingsButton();
 	private long introStart = -1L;
 
 	// Тексты создаём один раз, а не каждый кадр
@@ -288,6 +289,7 @@ public class FlyTitleScreen extends Screen {
 		MatrixStack m = ctx.getMatrices();
 		drawShapes(m, s, ox, oy);
 		drawTexts(ctx, s, ox, oy);
+		if (!intro) settingsBtn.draw(ctx, textRenderer, 14, height - 44, mouseX, mouseY, appear(0.9f), false);
 		if (pickerOpen && !intro) drawPicker(ctx);
 		if (intro) {
 			drawIntroShapes(m, ti);
@@ -590,7 +592,7 @@ public class FlyTitleScreen extends Screen {
 		intro = true;
 		introStart = System.nanoTime();
 		introFx.reset();
-		introFx.setChime(LiveSplashModule.chime());
+		introFx.setChime(ThemeSwitch.chime());
 	}
 
 	private void skipIntro() {
@@ -655,6 +657,12 @@ public class FlyTitleScreen extends Screen {
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		if (intro) {
 			skipIntro();
+			return true;
+		}
+		if (button == 0 && settingsBtn.hit(mouseX, mouseY)) {
+			pickerOpen = false;
+			MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+			MinecraftClient.getInstance().setScreen(new TitleSettingsScreen(this));
 			return true;
 		}
 		if (button == 0 && pickerOpen) {

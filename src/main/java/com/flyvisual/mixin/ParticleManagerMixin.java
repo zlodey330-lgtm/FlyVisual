@@ -41,13 +41,20 @@ public class ParticleManagerMixin {
 	}
 
 	/** Оптимизация: любые частицы, которые пользователь отключил. */
+	/**
+	 * Оптимизация: отключённые частицы. Нельзя возвращать null: ваниль (например, фейерверк) сразу вызывает методы
+	 * у возвращённой частицы и падала бы с NullPointerException. Поэтому частица создаётся, но тут же гаснет
+	 * и до отрисовки не доживает.
+	 */
 	@Inject(method = "addParticle(Lnet/minecraft/particle/ParticleEffect;DDDDDD)Lnet/minecraft/client/particle/Particle;",
-			at = @At("HEAD"), cancellable = true)
+			at = @At("RETURN"))
 	private void flyvisual$optParticle(ParticleEffect parameters, double x, double y, double z,
 									   double vx, double vy, double vz, CallbackInfoReturnable<Particle> cir) {
+		Particle p = cir.getReturnValue();
+		if (p == null) return;
 		OptimizationModule opt = ModuleManager.optimization();
 		if (opt != null && opt.blocksParticle(parameters)) {
-			cir.setReturnValue(null);
+			p.markDead();
 		}
 	}
 
