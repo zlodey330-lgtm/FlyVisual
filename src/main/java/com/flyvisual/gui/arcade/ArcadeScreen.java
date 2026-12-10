@@ -55,7 +55,8 @@ public class ArcadeScreen extends ArcadeBase {
 			centerText(c, sub, x + cw / 2, y + ch - 14, MenuStyles.textDim(), 1.0f);
 		}
 		btn(c, px + 14, py + ph - 30, 90, 22, "Назад", 100, false);
-		c.drawText(textRenderer, "Магазин и квесты откроются в следующем обновлении", px + 116, py + ph - 24, MenuStyles.textDim(), false);
+		btn(c, px + 112, py + ph - 30, 90, 22, "Магазин", 101, true);
+		btn(c, px + 208, py + ph - 30, 90, 22, "Квесты", 102, false);
 	}
 
 	private void art(DrawContext c, int i, int x, int y, int w, int h, float t) {
@@ -124,6 +125,8 @@ public class ArcadeScreen extends ArcadeBase {
 	protected void onHit(int id) {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (id == 100) close();
+		else if (id == 101) mc.setScreen(new ShopScreen(this));
+		else if (id == 102) mc.setScreen(new QuestScreen(this));
 		else if (id == 0) mc.setScreen(new CheckersScreen(this));
 		else if (id == 1) mc.setScreen(new ChessScreen(this));
 		else if (id == 2) mc.setScreen(new DurakScreen(this, 0));

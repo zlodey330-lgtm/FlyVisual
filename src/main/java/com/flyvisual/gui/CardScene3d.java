@@ -26,9 +26,10 @@ import java.nio.ByteBuffer;
  * Настоящие 3D-модели в карточках: те же крылья, шляпы, маски, рюкзаки и питомцы, что и в игре (одни и те же
  * классы и одни и те же привязки), на воксельном персонаже с твоим скином. Время t идёт только пока курсор на карточке.
  */
-final class CardScene3d {
+public final class CardScene3d {
 	private static final Draw3d SOLID = new Draw3d(false);
 	private static final Draw3d GLASS = new Draw3d(true);
+	private static final Draw3d ADD = new Draw3d(true, true);
 	private static VoxelHuman human;
 	private static Identifier humanFor;
 
@@ -163,6 +164,66 @@ final class CardScene3d {
 		}
 		ms.pop();
 		// Сбрасываем глубину внутри карточки: следующие элементы интерфейса рисуются как обычно
+		RenderSystem.clear(256, MinecraftClient.IS_SYSTEM_MAC);
+	}
+
+	/** Карточка магазина: kind 0 = эксклюзивная эмоция idx (0..2), kind 1 = предмет idx (0..5). t — время анимации. */
+	public static void drawShop(DrawContext ctx, int kind, int idx, int x, int y, int w, int h, float t) {
+		ctx.draw();
+		MatrixStack ms = ctx.getMatrices();
+		float side = Math.min(w, h);
+		boolean head = kind == 1 && com.flyvisual.util.ExclusiveModels.isHead(idx);
+		float scale = kind == 0 ? side / 2.7f : head ? side / 1.5f : side / 2.35f;
+		float yaw = kind == 0 ? 180.0f + 50.0f + 18.0f * (float) Math.sin(t * 0.8f)
+				: head ? 180.0f + 20.0f + 14.0f * (float) Math.sin(t * 1.3f) : 28.0f + t * 48.0f;
+		float focus = kind == 0 ? 1.05f : head ? 1.62f : 0.92f;
+		ms.push();
+		ms.translate(x + w / 2.0f, y + h / 2.0f, 150.0f);
+		ms.scale(scale, -scale, -scale);
+		ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+		ms.translate(0.0, -focus, 0.0);
+		try {
+			VoxelHuman hm = human();
+			hm.headYaw = 0.0f;
+			hm.headPitch = 0.0f;
+			hm.limbSpeed = 0.0f;
+			hm.sneak = 0.0f;
+			if (kind == 0) {
+				int k = Math.max(0, Math.min(2, idx));
+				float dur = com.flyvisual.util.EmotePoses.DURATION[k];
+				float te = t % dur;
+				float[] p = new float[18];
+				com.flyvisual.util.EmotePoses.sample(k, te, p, new float[4]);
+				ms.push();
+				com.flyvisual.module.impl.EmoteModule.rootTransform(ms, k, te, 1.0f);
+				ms.push();
+				ms.scale(CosmeticAnchor.U, CosmeticAnchor.U, CosmeticAnchor.U);
+				hm.custom = p;
+				hm.draw(ms, SOLID, 1.0f);
+				hm.custom = null;
+				ms.pop();
+				SOLID.flush();
+				ms.pop();
+				com.flyvisual.util.EmoteFx.draw(k, ms, ADD, SOLID, te, 1.0f, 0.0f);
+				ADD.flush();
+				SOLID.flush();
+			} else {
+				ms.push();
+				ms.scale(CosmeticAnchor.U, CosmeticAnchor.U, CosmeticAnchor.U);
+				hm.draw(ms, SOLID, 1.0f);
+				ms.pop();
+				SOLID.flush();
+				com.flyvisual.arcade.ShopRender.item(ms, SOLID, Math.max(0, Math.min(5, idx)), false, 1.0f, -1, 0.0f, 0.0f);
+				SOLID.flush();
+			}
+		} catch (Throwable e) {
+			try {
+				SOLID.flush();
+				ADD.flush();
+			} catch (Throwable ignored) {
+			}
+		}
+		ms.pop();
 		RenderSystem.clear(256, MinecraftClient.IS_SYSTEM_MAC);
 	}
 }

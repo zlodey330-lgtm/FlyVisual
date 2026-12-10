@@ -171,6 +171,7 @@ public final class ArcadeStore {
 			d.log.add(new long[]{now, game.hashCode(), diff, xp});
 			while (d.log.size() > 200) d.log.remove(0);
 			rw = new Reward(xp, note);
+			QuestStore.onGame(game, diff, result);
 		}
 		save();
 		return rw;

@@ -32,9 +32,12 @@ import org.lwjgl.glfw.GLFW;
  */
 public class EmoteModule extends Module {
 	public static final String[] NAMES = {"Сикс сэвен", "Танец", "Приветствие", "Хлопки", "Раздумье", "Поклон", "Робот",
-			"Звезда", "Бокс", "Сердце", "Смех", "Пожать плечами", "Мунвок", "Флосс", "Отжимания", "Танец Пенивайза"};
+			"Звезда", "Бокс", "Сердце", "Смех", "Пожать плечами", "Мунвок", "Флосс", "Отжимания", "Танец Пенивайза", "Пируэт", "Парящий герой", "Рок-звезда"};
+	/** Первая эксклюзивная эмоция (покупается в магазине мини-игр). */
+	public static final int PREMIUM = 16;
+	public static final String[] PREMIUM_IDS = {"emote_pirouette", "emote_hero", "emote_rock"};
 	/** Длительность каждой эмоции в секундах при скорости 1.0. */
-	private static final float[] DURATIONS = {6.0f, 5.0f, 3.0f, 4.0f, 4.0f, 4.5f, 6.0f, 4.0f, 4.0f, 4.0f, 4.0f, 3.0f, 5.0f, 5.0f, 9.0f, 9.5f};
+	private static final float[] DURATIONS = {6.0f, 5.0f, 3.0f, 4.0f, 4.0f, 4.5f, 6.0f, 4.0f, 4.0f, 4.0f, 4.0f, 3.0f, 5.0f, 5.0f, 9.0f, 9.5f, 8.0f, 7.5f, 8.5f};
 	private static final int PUSHUP = 14;
 
 	private final KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -124,6 +127,10 @@ public class EmoteModule extends Module {
 	public void start(int i) {
 		MinecraftClient client = mc();
 		if (client == null || client.player == null || i < 0 || i >= NAMES.length) return;
+		if (i >= PREMIUM && !com.flyvisual.arcade.ArcadeStore.owns(PREMIUM_IDS[i - PREMIUM])) {
+			Notifications.push("Эмоция куплена в магазине мини-игр", true);
+			return;
+		}
 
 		if (index >= 0) {
 			stop();
@@ -325,6 +332,50 @@ public class EmoteModule extends Module {
 		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-a));
 	}
 
+	/** Идёт ли сейчас эксклюзивная эмоция. */
+	public boolean premiumActive() {
+		return index >= PREMIUM;
+	}
+
+	/** Время текущей эмоции с учётом скорости. */
+	public float premiumTime() {
+		return (System.nanoTime() - startNanos) / 1.0e9f * speed.getFloat();
+	}
+
+	/** Сила эмоции 0..1 (плавный вход и выход). */
+	public float premiumStrength() {
+		if (index < PREMIUM) return 0.0f;
+		float t = premiumTime();
+		float f = Math.max(0.0f, Math.min(1.0f, Math.min(t / 0.35f, (DURATIONS[index] - t) / 0.35f)));
+		return f * f * (3.0f - 2.0f * f);
+	}
+
+	/**
+	 * Движение всего тела в системе «ноги игрока, перёд в +Z»: подъём, вращение, наклон вокруг бёдер, крен.
+	 * Один код для мира и для карточек.
+	 */
+	public static void rootTransform(MatrixStack ms, int k, float t, float f) {
+		float[] p = new float[18];
+		float[] root = new float[4];
+		com.flyvisual.util.EmotePoses.sample(k, t, p, root);
+		ms.translate(0.0f, root[1] * f, 0.0f);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotation(root[0] * f));
+		ms.translate(0.0f, 0.75f, 0.0f);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(root[2] * f));
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotation(root[3] * f));
+		ms.translate(0.0f, -0.75f, 0.0f);
+	}
+
+	/** Вызывается из рендера игрока для эксклюзивных эмоций (после push, до рендера модели). */
+	public void applyPremiumRoot(MatrixStack ms, float tickDelta, PlayerEntity p) {
+		float f = premiumStrength();
+		if (f <= 0.001f) return;
+		float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, p.prevBodyYaw, p.bodyYaw);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+		rootTransform(ms, index - PREMIUM, premiumTime(), f);
+		ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(bodyYaw));
+	}
+
 	/** Прятать ли предметы в руках: пока идёт любая эмоция. */
 	public boolean hidesItems() {
 		return index >= 0;
@@ -361,6 +412,19 @@ public class EmoteModule extends Module {
 		resetParts(m);
 		m.body.yaw = 0.0f;
 		m.body.roll = 0.0f;
+
+		if (index >= PREMIUM) {
+			float[] p = new float[18];
+			float[] root = new float[4];
+			com.flyvisual.util.EmotePoses.sample(index - PREMIUM, t, p, root);
+			set(m.head, p[0], p[1], p[2], f);
+			set(m.body, 0.0f, 0.0f, 0.0f, f);
+			set(m.rightArm, p[6], p[7], p[8], f);
+			set(m.leftArm, p[9], p[10], p[11], f);
+			set(m.rightLeg, p[12], p[13], p[14], f);
+			set(m.leftLeg, p[15], p[16], p[17], f);
+			return;
+		}
 
 		switch (index) {
 			case 0 -> {

@@ -123,8 +123,20 @@ public final class VoxelHuman extends PetModel {
 		return addBlocky(name, parent, pivX * R, pivY * R, pivZ * R, v);
 	}
 
+	/** Готовая поза 18 чисел (голова, тело, пр.рука, лев.рука, пр.нога, лев.нога; наклон, поворот, крен в радианах как в ванили). */
+	public float[] custom;
+
 	private void pose() {
 		for (Part p : parts) p.reset();
+		if (custom != null) {
+			Part[] o = {head, body, rArm, lArm, rLeg, lLeg};
+			for (int i = 0; i < 6; i++) {
+				o[i].rx = (float) Math.toDegrees(custom[i * 3]);
+				o[i].ry = -(float) Math.toDegrees(custom[i * 3 + 1]);
+				o[i].rz = -(float) Math.toDegrees(custom[i * 3 + 2]);
+			}
+			return;
+		}
 		float k = Math.max(0.0f, Math.min(1.0f, limbSpeed));
 		float ph = limbPos * 0.6662f;
 		float a = (float) Math.toDegrees(Math.cos(ph) * 1.3 * k);

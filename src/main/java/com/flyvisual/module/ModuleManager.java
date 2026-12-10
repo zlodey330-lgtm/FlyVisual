@@ -166,6 +166,8 @@ public final class ModuleManager {
 		MODULES.add(new TotemCounterModule());
 		MODULES.add(new HatModule());
 		MODULES.add(new BackpackModule());
+		com.flyvisual.arcade.ShopRender.init();
+		com.flyvisual.arcade.KillTracker.init();
 		MODULES.add(new MaskModule());
 		MODULES.add(new WingsModule());
 		hitColor = new HitColorModule();

@@ -24,7 +24,12 @@ public class EmoteRenderMixin {
 								  VertexConsumerProvider consumers, int light, CallbackInfo ci) {
 		flyvisual$proned = false;
 		EmoteModule emotes = ModuleManager.emotes();
-		if (emotes != null && emotes.wantsProne() && entity instanceof PlayerEntity player
+		if (emotes != null && emotes.premiumActive() && entity instanceof PlayerEntity pp
+				&& entity == MinecraftClient.getInstance().player) {
+			matrices.push();
+			emotes.applyPremiumRoot(matrices, tickDelta, pp);
+			flyvisual$proned = true;
+		} else if (emotes != null && emotes.wantsProne() && entity instanceof PlayerEntity player
 				&& entity == MinecraftClient.getInstance().player) {
 			matrices.push();
 			emotes.applyProne(matrices, tickDelta, player);
