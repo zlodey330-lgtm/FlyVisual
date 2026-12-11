@@ -32,6 +32,25 @@ public final class Voxels {
 		}
 	}
 
+	/** HD-сборка питомцев: клетка мельче и поверхность гладкая (включается только на время создания модели). */
+	static float hdScale = 1.0f;
+	static boolean hdSmooth = false;
+
+	/** Включает или выключает HD-режим сборки для моделей, создаваемых дальше (парой с endHd в finally). */
+	public static void beginHd(boolean hd) {
+		beginHd(hd, 0.66f);
+	}
+
+	public static void beginHd(boolean hd, float scale) {
+		hdScale = hd ? scale : 1.0f;
+		hdSmooth = hd;
+	}
+
+	public static void endHd() {
+		hdScale = 1.0f;
+		hdSmooth = false;
+	}
+
 	private final float res;
 	private final float ox;
 	private final float oy;
@@ -43,6 +62,7 @@ public final class Voxels {
 
 	/** Сетка охватывает прямоугольник (minX..maxX и т.д.) в координатах питомца, res = размер кубика. */
 	public Voxels(float res, float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
+		res = res * hdScale;
 		this.res = res;
 		this.ox = minX;
 		this.oy = minY;

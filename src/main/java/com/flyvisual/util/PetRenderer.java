@@ -67,6 +67,7 @@ public final class PetRenderer {
 	private static boolean unlit;
 	private static float time;
 
+	private static boolean builtHd;
 	private static int quality;
 	private static final float[] QUALITY_SCALE = {1.0f, 0.7f, 0.55f};
 
@@ -92,6 +93,14 @@ public final class PetRenderer {
 	public static void draw(int kind, MatrixStack matrices, Draw3d solid, Draw3d glass, float lightFactor, float seconds,
 							float walkPhase, float movingAmount, float lookYaw, float lookPitch) {
 		kind = ID[Math.max(0, Math.min(ID.length - 1, kind))];
+		// Смена стиля Voxel/HD: модели пересобираются в новом стиле (при следующем показе каждой)
+		boolean hd = CosmeticStyle.hd();
+		if (hd != builtHd) {
+			builtHd = hd;
+			java.util.Arrays.fill(ANIMALS, null);
+			java.util.Arrays.fill(CHIBI, null);
+			java.util.Arrays.fill(NEW, null);
+		}
 		PetCtx c = new PetCtx();
 		c.ms = matrices;
 		c.solid = solid;
@@ -108,7 +117,12 @@ public final class PetRenderer {
 				int breed = kind <= 2 ? kind : kind - 3;
 				Quadruped q = ANIMALS[kind];
 				if (q == null) {
-					q = PetFactory.breed(breed);
+					Voxels.beginHd(hd, 0.9f);
+					try {
+						q = PetFactory.breed(breed);
+					} finally {
+						Voxels.endHd();
+					}
 					ANIMALS[kind] = q;
 				}
 				float sc = SCALE[breed];
@@ -125,13 +139,19 @@ public final class PetRenderer {
 				time = seconds;
 				walk = walkPhase;
 				moving = movingAmount;
-				ghost(GHOST);
+				if (hd) ghostHd(matrices, glass, lightFactor, seconds, movingAmount);
+				else ghost(GHOST);
 			}
 			case 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 -> {
 				int ci = kind - 13;
 				ChibiPetFx cp = CHIBI[ci];
 				if (cp == null) {
-					cp = ChibiFactoryFx.create(ci);
+					Voxels.beginHd(hd);
+					try {
+						cp = ChibiFactoryFx.create(ci);
+					} finally {
+						Voxels.endHd();
+					}
 					CHIBI[ci] = cp;
 				}
 				float sc = CHIBI_SCALE[ci];
@@ -144,7 +164,12 @@ public final class PetRenderer {
 				int ni = kind - 24;
 				ScriptedPet np = NEW[ni];
 				if (np == null) {
-					np = NewPets.create(ni);
+					Voxels.beginHd(hd);
+					try {
+						np = NewPets.create(ni);
+					} finally {
+						Voxels.endHd();
+					}
 					NEW[ni] = np;
 				}
 				float sc = NewPets.SCALE[ni];
@@ -233,6 +258,59 @@ public final class PetRenderer {
 
 
 	// ---------- Призрак ----------
+
+	private static VoxelPart ghostBody;
+	private static VoxelPart ghostArm;
+
+	/** Призрак в стиле HD: гладкое тело с волнистым подолом, лицо раскрашено, руки покачиваются. */
+	private static void ghostHd(MatrixStack matrices, Draw3d glass, float lightFactor, float seconds, float movingAmount) {
+		if (ghostBody == null) {
+			Sdf head = Sdf.ellipsoid(0, 0.1f, 0, 0.2f, 0.22f, 0.18f);
+			Sdf skirt = (x, y, z) -> {
+				float r = (float) Math.sqrt(x * x + z * z / 0.8f);
+				float bottom = -0.2f + 0.04f * (float) Math.sin(6.0 * Math.atan2(z, x));
+				float taper = 0.17f + 0.035f * (float) Math.max(0.0, Math.min(1.0, (0.05f - y) / 0.25f));
+				return Math.max(r - taper, Math.max(bottom - y, y - 0.06f));
+			};
+			Sdf body = Sdf.smooth(0.06f, head, skirt);
+			Sdf.Paint paint = (x, y, z) -> {
+				if (z > 0.1f) {
+					for (int s = -1; s <= 1; s += 2) {
+						float ex = (x - s * 0.075f) / 0.034f;
+						float ey = (y - 0.11f) / 0.05f;
+						if (ex * ex + ey * ey < 1.0f) {
+							return ey < -0.45f && ex * s > -0.4f ? 0xFFFFFF : 0x1A1A2E;
+						}
+						float cx = (x - s * 0.13f) / 0.035f;
+						float cy = (y - 0.03f) / 0.022f;
+						if (cx * cx + cy * cy < 1.0f) return 0xFFB4C8;
+					}
+					float mx = x / 0.03f;
+					float my = (y - 0.02f) / 0.018f;
+					if (mx * mx + my * my < 1.0f) return 0x2A2038;
+				}
+				float t = Math.max(0.0f, Math.min(1.0f, (0.1f - y) / 0.3f));
+				return Voxels.mix(0xFFFFFF, 0xB9C2E8, t * 0.75f);
+			};
+			ghostBody = VoxelPart.build(0.02f, -0.3f, -0.3f, -0.3f, 0.3f, 0.4f, 0.3f, body, paint, 0, 0, 0, 1.0f);
+			Sdf arm = Sdf.capsule(0.04f, -0.01f, 0, 0.07f, -0.1f, 0, 0.04f, 0.028f);
+			ghostArm = VoxelPart.build(0.02f, -0.1f, -0.2f, -0.1f, 0.2f, 0.1f, 0.1f, arm, (x, y, z) -> 0xE4E8FA, 0, 0, 0, 1.0f);
+		}
+		float hover = 0.5f + sin(seconds * 2.0f) * 0.07f;
+		matrices.push();
+		matrices.translate(0.0f, hover, 0.0f);
+		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(movingAmount * 8.0f));
+		ghostBody.draw(matrices, glass, Math.min(1.0f, lightFactor), 0.92f);
+		for (int s = -1; s <= 1; s += 2) {
+			matrices.push();
+			matrices.translate(s * 0.19f, 0.06f, 0.02f);
+			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(s * (-25.0f + sin(seconds * 5.0f + s) * 8.0f * movingAmount)));
+			if (s < 0) matrices.scale(-1.0f, 1.0f, 1.0f);
+			ghostArm.draw(matrices, glass, Math.min(1.0f, lightFactor), 0.92f);
+			matrices.pop();
+		}
+		matrices.pop();
+	}
 
 	private static void ghost(int[] p) {
 		unlit = true;

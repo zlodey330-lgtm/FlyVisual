@@ -22,6 +22,119 @@ public final class VoxelPart {
 		this.quads = quads;
 	}
 
+	// ---------- HD: те же формы, но гладкая поверхность и мелкая детализация ----------
+
+	private static final java.util.concurrent.ExecutorService HD_POOL = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "flyvisual-hd-build");
+		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
+		return t;
+	});
+
+	/** Как собрать HD-версию (исходная форма сохраняется). null = HD для этой части нет, остаётся Voxel. */
+	private java.util.function.Supplier<float[]> hdSource;
+	private volatile float[] hdData;
+	private volatile boolean hdStarted;
+
+	private VoxelPart withHd(java.util.function.Supplier<float[]> src) {
+		this.hdSource = src;
+		return this;
+	}
+
+	private void startHd() {
+		if (hdStarted || hdSource == null) return;
+		hdStarted = true;
+		java.util.function.Supplier<float[]> src = hdSource;
+		HD_POOL.execute(() -> {
+			try {
+				hdData = src.get();
+			} catch (Throwable t) {
+				hdData = null;
+			}
+		});
+	}
+
+	/** Сглаженная сетка SmoothMesher в формат части: по четыре вершины (x, y, z, r, g, b) на квад. */
+	private static float[] fromSmooth(SmoothMesher.Result r) {
+		float[] out = new float[r.quads * 24];
+		int vc = r.quads * 4;
+		for (int i = 0; i < vc; i++) {
+			out[i * 6] = r.pos[i * 3];
+			out[i * 6 + 1] = r.pos[i * 3 + 1];
+			out[i * 6 + 2] = r.pos[i * 3 + 2];
+			out[i * 6 + 3] = r.rgb[i * 3];
+			out[i * 6 + 4] = r.rgb[i * 3 + 1];
+			out[i * 6 + 5] = r.rgb[i * 3 + 2];
+		}
+		return out;
+	}
+
+	/** Часть из воксельной сетки Voxels: Voxel = кубики, HD = гладкая сетка SmoothMesher. */
+	public static VoxelPart fromVoxels(Voxels v, float px, float py, float pz) {
+		VoxelPart p = fromMesh(v.bakeBlocky(px, py, pz));
+		return p.withHd(() -> {
+			Voxels.Mesh m = v.bake(px, py, pz);
+			float[] out = new float[m.vertices * 6];
+			for (int i = 0; i < m.vertices; i++) {
+				out[i * 6] = m.pos[i * 3];
+				out[i * 6 + 1] = m.pos[i * 3 + 1];
+				out[i * 6 + 2] = m.pos[i * 3 + 2];
+				out[i * 6 + 3] = m.rgb[i * 3];
+				out[i * 6 + 4] = m.rgb[i * 3 + 1];
+				out[i * 6 + 5] = m.rgb[i * 3 + 2];
+			}
+			return out;
+		});
+	}
+
+	private static float[] buildHd(float cell, float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
+								   Sdf sdf, Sdf.Paint paint, float px, float py, float pz, float aoStrength) {
+		// Не даём сетке разрастись: при слишком большом числе ячеек клетка укрупняется
+		float c = cell;
+		long cells;
+		do {
+			long nx = Math.max(1, (long) Math.ceil((maxX - minX) / c));
+			long ny = Math.max(1, (long) Math.ceil((maxY - minY) / c));
+			long nz = Math.max(1, (long) Math.ceil((maxZ - minZ) / c));
+			cells = nx * ny * nz;
+			if (cells > 3_500_000L) c *= 1.12f;
+		} while (cells > 3_500_000L);
+		final float v = c;
+		final int nx = Math.max(1, (int) Math.ceil((maxX - minX) / v));
+		final int ny = Math.max(1, (int) Math.ceil((maxY - minY) / v));
+		final int nz = Math.max(1, (int) Math.ceil((maxZ - minZ) / v));
+		final boolean[] solid = new boolean[nx * ny * nz];
+		final int[] color = new int[nx * ny * nz];
+		for (int k = 0; k < nz; k++) {
+			float z = minZ + (k + 0.5f) * v;
+			for (int j = 0; j < ny; j++) {
+				float y = minY + (j + 0.5f) * v;
+				for (int i = 0; i < nx; i++) {
+					float x = minX + (i + 0.5f) * v;
+					if (sdf.d(x, y, z) < 0.0f) {
+						int idx = (k * ny + j) * nx + i;
+						solid[idx] = true;
+						// Тонкая материальная фактура вместо блочного зерна
+						float grain = 0.965f + 0.07f * Voxels.noise(x * 90.0f, y * 90.0f, z * 90.0f);
+						color[idx] = Voxels.lum(paint.rgb(x, y, z), grain);
+					}
+				}
+			}
+		}
+		SmoothMesher.Result r = SmoothMesher.build(new SmoothMesher.Grid() {
+			@Override
+			public boolean solid(int i, int j, int k) {
+				return i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz && solid[(k * ny + j) * nx + i];
+			}
+
+			@Override
+			public int color(int i, int j, int k) {
+				return color[(k * ny + j) * nx + i] & 0xFFFFFF;
+			}
+		}, nx, ny, nz, v, minX, minY, minZ, px, py, pz, aoStrength);
+		return fromSmooth(r);
+	}
+
 	/** Часть из готовой блочной сетки Voxels (так же собраны питомцы). */
 	public static VoxelPart fromMesh(Voxels.Mesh m) {
 		int quads = m.vertices / 4;
@@ -60,7 +173,9 @@ public final class VoxelPart {
 								  Sdf sdf, Sdf.Paint paint, float px, float py, float pz, float aoStrength) {
 		// Блочная сетка (воксельный арт): клетка чуть крупнее исходной, чтобы кубики читались
 		float v = Math.max(v0 * 1.35f, 0.028f);
-		return buildCell(v, minX, minY, minZ, maxX, maxY, maxZ, sdf, paint, px, py, pz, aoStrength);
+		VoxelPart p = buildCell(v, minX, minY, minZ, maxX, maxY, maxZ, sdf, paint, px, py, pz, aoStrength);
+		float hc = Math.max(0.0135f, v0 * 0.7f);
+		return p.withHd(() -> buildHd(hc, minX, minY, minZ, maxX, maxY, maxZ, sdf, paint, px, py, pz, aoStrength));
 	}
 
 	/** То же, но размер клетки задаётся точно (для мелкой детализации, например масок). */
@@ -109,7 +224,9 @@ public final class VoxelPart {
 				}
 			}
 		}
-		return new VoxelPart(java.util.Arrays.copyOf(out, count * 24), count);
+		VoxelPart part = new VoxelPart(java.util.Arrays.copyOf(out, count * 24), count);
+		float hc = Math.max(0.0105f, v * 0.7f);
+		return part.withHd(() -> buildHd(hc, minX, minY, minZ, maxX, maxY, maxZ, sdf, paint, px, py, pz, aoStrength));
 	}
 
 	private static boolean is(boolean[] solid, int nx, int ny, int nz, int i, int j, int k) {
@@ -174,6 +291,11 @@ public final class VoxelPart {
 	public void draw(MatrixStack ms, Draw3d d, float light, float alpha) {
 		Matrix4f m = ms.peek().getPositionMatrix();
 		float[] a = data;
+		if (CosmeticStyle.hd() && hdSource != null) {
+			float[] h = hdData;
+			if (h != null) a = h;
+			else startHd();
+		}
 		for (int i = 0; i < a.length; i += 6) {
 			d.vert(m, a[i], a[i + 1], a[i + 2], a[i + 3] * light, a[i + 4] * light, a[i + 5] * light, alpha);
 		}

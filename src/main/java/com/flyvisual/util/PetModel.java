@@ -82,7 +82,7 @@ public class PetModel {
 
 	/** То же, но сетка блочная (воксельный арт, без сглаживания). */
 	public Part addBlocky(String name, Part parent, float px, float py, float pz, Voxels voxels) {
-		Voxels.Mesh mesh = voxels == null || voxels.isEmpty() ? null : voxels.bakeBlocky(px, py, pz);
+		Voxels.Mesh mesh = voxels == null || voxels.isEmpty() ? null : (Voxels.hdSmooth ? voxels.bake(px, py, pz) : voxels.bakeBlocky(px, py, pz));
 		Part part = new Part(name, parent, px, py, pz, mesh);
 		parts.add(part);
 		return part;

@@ -26,7 +26,7 @@ public final class ModuleCategory {
 				"Block Outline", "Totem Animation", "Swing Animation", "Death Screen", "Hitcolor");
 		put(COMBAT, "Hit Sounds", "Hitboxes", "Damage Particles", "Kill Effect", "TargetESP");
 		put(WORLD, "Weather", "Sky", "Time Changer", "Fog", "Fullbright");
-		put(COSM, "Wings", "Backpack", "Hat", "Mask", "Pet", "Capes", "Custom Skin", "Emotes", "Trail", "Aura", "Jump Effect", "FakePlayer");
+		put(COSM, "Cosmetic Style", "Wings", "Backpack", "Hat", "Mask", "Pet", "Capes", "Custom Skin", "Emotes", "Trail", "Aura", "Jump Effect", "FakePlayer");
 		put(UTIL, "Zoom", "FreeLook", "Macro Keybinds", "Recording", "Mouse Fix", "Optimization");
 		put(MENU, "Menu Theme", "Menu Cursor", "Main Menu", "Pause Screen", "Live Splash", "Classic Theme", "Silver Theme");
 	}

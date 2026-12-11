@@ -17,7 +17,7 @@ public final class Art {
 	}
 
 	public static VoxelPart part(Voxels v) {
-		return VoxelPart.fromMesh(v.bakeBlocky(0, 0, 0));
+		return VoxelPart.fromVoxels(v, 0, 0, 0);
 	}
 
 	/** Цвет с лёгким зерном, как пиксельная текстура. */

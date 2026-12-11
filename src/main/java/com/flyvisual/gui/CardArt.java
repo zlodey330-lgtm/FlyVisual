@@ -18,7 +18,7 @@ final class CardArt {
 	}
 
 	enum Kind {
-		HUD, WINGS, HAT, MASK, BACKPACK, PET, CROSSHAIR, TRAIL, JUMP, KILL, ESP, AURA, DAMAGE, SKY, CURSOR, SWING
+		HUD, WINGS, HAT, MASK, BACKPACK, PET, CROSSHAIR, TRAIL, JUMP, KILL, ESP, AURA, DAMAGE, SKY, CURSOR, SWING, STYLE
 	}
 
 	/** Какие настройки показываются карточками. null = обычная строка. */
@@ -38,6 +38,7 @@ final class CardArt {
 			case "Aura.Pattern": return Kind.AURA;
 			case "Damage Particles.Type": return Kind.DAMAGE;
 			case "Sky.Sky mode": return Kind.SKY;
+			case "Cosmetic Style.Cosmetic style": return Kind.STYLE;
 			case "Menu Cursor.Cursor style": return Kind.CURSOR;
 			case "Swing Animation.Swing style": return Kind.SWING;
 			default: return null;
@@ -102,6 +103,16 @@ final class CardArt {
 				com.flyvisual.module.impl.TargetHudModule.drawPreview(c, tr, idx, x + (s - TargetHudStyles.width(idx)) / 2, y + 40, 0.6f + 0.35f * (float) Math.sin(t * 2.0f));
 			}
 			case WINGS, HAT, MASK, BACKPACK, PET, ESP -> CardScene3d.draw(c, kind, idx, x, y, s, innerH(kind, s), t);
+			case STYLE -> {
+				// Один и тот же пример (крылья) в обоих стилях: Voxel слева по списку, HD справа
+				Boolean old = com.flyvisual.util.CosmeticStyle.force;
+				com.flyvisual.util.CosmeticStyle.force = idx == 1;
+				try {
+					CardScene3d.draw(c, Kind.WINGS, 3, x, y, s, innerH(kind, s), t);
+				} finally {
+					com.flyvisual.util.CosmeticStyle.force = old;
+				}
+			}
 			case CROSSHAIR -> {
 				int cc = col(hue, 0.0f, 1.0f, a);
 				switch (idx) {
