@@ -74,7 +74,7 @@ public class PetModule extends Module {
 
 	public PetModule() {
 		super("Pet", "A companion that follows you");
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("PetModule", this::render));
 		rescanImages(false);
 	}
 

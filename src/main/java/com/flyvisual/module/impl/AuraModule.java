@@ -37,7 +37,7 @@ public class AuraModule extends Module {
 
 	public AuraModule() {
 		super("Aura", "3D glowing shapes around you");
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("AuraModule", this::render));
 	}
 
 	private void render(WorldRenderContext context) {

@@ -78,7 +78,11 @@ public final class Draw3d {
 	}
 
 	private void v(Matrix4f m, float x, float y, float z, float r, float g, float b, float a) {
-		buffer().vertex(m, x, y, z).color(r, g, b, a).next();
+		// Преобразуем вершину сами: ванильный vertex(Matrix4f, ...) создаёт новый Vector4f на каждую вершину (тысячи объектов в кадр)
+		float wx = m.m00() * x + m.m10() * y + m.m20() * z + m.m30();
+		float wy = m.m01() * x + m.m11() * y + m.m21() * z + m.m31();
+		float wz = m.m02() * x + m.m12() * y + m.m22() * z + m.m32();
+		buffer().vertex(wx, wy, wz).color(r, g, b, a).next();
 	}
 
 	/** Одна вершина с готовым цветом (для заранее собранных моделей). */

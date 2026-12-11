@@ -82,6 +82,16 @@ public class KillEffectModule extends Module {
 	private static final net.minecraft.util.Identifier CHAR_TEX = new net.minecraft.util.Identifier("minecraft", "textures/block/coal_block.png");
 
 	private static KillEffectModule inst;
+	/** Свой набор буферов для модели убитого: ошибка рисования не портит общие буферы сущностей игры. */
+	private VertexConsumerProvider.Immediate ownVc;
+
+	private VertexConsumerProvider.Immediate ownVc() {
+		if (ownVc == null) {
+			ownVc = VertexConsumerProvider.immediate(new net.minecraft.client.render.BufferBuilder(262144));
+		}
+		return ownVc;
+	}
+
 	private final List<VictimDraw> victims = new ArrayList<>();
 
 	/** Спрятать ли оригинал убитого (его заменяет модель внутри эффекта). Зовётся из миксина. */
@@ -127,7 +137,7 @@ public class KillEffectModule extends Module {
 	public KillEffectModule() {
 		super("Kill Effect", "3D effect where you kill a player or mob");
 		inst = this;
-		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+		AttackEntityCallback.EVENT.register(com.flyvisual.util.Guard.attack("KillEffectModule", (player, world, hand, entity, hitResult) -> {
 			if (world.isClient() && isEnabled() && player == MinecraftClient.getInstance().player
 					&& entity instanceof LivingEntity le && le != player && !(le instanceof ArmorStandEntity)
 					&& matches(le)) {
@@ -139,8 +149,8 @@ public class KillEffectModule extends Module {
 				t.z = le.getZ();
 			}
 			return ActionResult.PASS;
-		});
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		}));
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("KillEffectModule", this::render));
 	}
 
 	private boolean matches(LivingEntity le) {
@@ -339,7 +349,7 @@ public class KillEffectModule extends Module {
 
 			net.minecraft.util.math.BlockPos bp = net.minecraft.util.math.BlockPos.ofFloored(f.x, f.y + 1.0, f.z);
 			int light = WorldRenderer.getLightmapCoordinates(mc.world, bp);
-			VertexConsumerProvider.Immediate vc = mc.getBufferBuilders().getEntityVertexConsumers();
+			VertexConsumerProvider.Immediate vc = ownVc();
 			dispatcher.setRenderShadows(false);
 			dispatcher.render(e, 0.0, 0.0, 0.0, 0.0f, 1.0f, ms, vc, light);
 			vc.draw();
@@ -349,14 +359,17 @@ public class KillEffectModule extends Module {
 				float fr = vd.front * vd.sz;
 				float bd = vd.band * vd.sz;
 				float tint = vd.mode == 1 ? 0.86f : 0.95f;
-				VertexConsumerProvider over = layer -> new com.flyvisual.util.SweepConsumer(vc.getBuffer(overLayer), inv,
-						vd.gy, fr, bd, tint, tint, vd.mode == 1 ? 0.9f : 0.95f, vd.over);
+				VertexConsumerProvider over = layer -> layer.getVertexFormat() == net.minecraft.client.render.VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL
+						? new com.flyvisual.util.SweepConsumer(vc.getBuffer(overLayer), inv, vd.gy, fr, bd, tint, tint, vd.mode == 1 ? 0.9f : 0.95f, vd.over)
+						: com.flyvisual.util.SweepConsumer.NOOP;
 				dispatcher.render(e, 0.0, 0.0, 0.0, 0.0f, 1.0f, ms, over, light);
 				vc.draw();
 			}
 			f.shown = true;
 		} catch (Throwable err) {
 			f.broken = true;
+			// Буфер мог остаться недописанным: выбрасываем его целиком, общие буферы игры не тронуты
+			ownVc = null;
 			com.flyvisual.fpsboost.FpsBoostInit.LOGGER.warn("Kill Effect: не удалось нарисовать модель убитого", err);
 		} finally {
 			KillPose.clear();

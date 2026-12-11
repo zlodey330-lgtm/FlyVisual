@@ -29,7 +29,7 @@ public class HitboxModule extends Module {
 
 	public HitboxModule() {
 		super("Hitboxes", "Custom hitbox color (F3+B)");
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("HitboxModule", this::render));
 	}
 
 	public static void markMixinWorked() {

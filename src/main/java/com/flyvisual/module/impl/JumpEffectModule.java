@@ -42,7 +42,7 @@ public class JumpEffectModule extends Module {
 
 	public JumpEffectModule() {
 		super("Jump Effect", "3D effect under your feet when you jump");
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("JumpEffectModule", this::render));
 	}
 
 	@Override

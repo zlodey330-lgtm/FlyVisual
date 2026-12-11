@@ -37,12 +37,12 @@ public class DamageParticlesModule extends Module {
 	public DamageParticlesModule() {
 		super("Damage Particles", "Particles when you hit a target");
 
-		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+		AttackEntityCallback.EVENT.register(com.flyvisual.util.Guard.attack("DamageParticlesModule", (player, world, hand, entity, hitResult) -> {
 			if (world.isClient() && isEnabled()) {
 				onAttack(player, entity);
 			}
 			return ActionResult.PASS;
-		});
+		}));
 	}
 
 	/** Нужно ли прятать обычные частицы крита и зачарованного удара (их заменяют наши). */

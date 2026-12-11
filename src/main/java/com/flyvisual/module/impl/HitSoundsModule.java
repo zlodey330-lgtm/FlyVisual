@@ -33,12 +33,12 @@ public class HitSoundsModule extends Module {
 
 	public HitSoundsModule() {
 		super("Hit Sounds", "Sound when you hit a target");
-		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+		AttackEntityCallback.EVENT.register(com.flyvisual.util.Guard.attack("HitSoundsModule", (player, world, hand, entity, hitResult) -> {
 			if (world.isClient() && isEnabled()) {
 				onAttack(player, entity);
 			}
 			return ActionResult.PASS;
-		});
+		}));
 	}
 
 	private static String[] withSame() {

@@ -32,7 +32,7 @@ public class HatModule extends Module {
 	public HatModule() {
 		super("Hat", "A hat on your head");
 		INSTANCE = this;
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("HatModule", this::render));
 	}
 
 	private void render(WorldRenderContext context) {

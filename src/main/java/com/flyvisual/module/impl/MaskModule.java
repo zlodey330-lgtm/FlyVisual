@@ -38,7 +38,7 @@ public class MaskModule extends Module {
 	public MaskModule() {
 		super("Mask", "A mask on your face");
 		INSTANCE = this;
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("MaskModule", this::render));
 	}
 
 	private void render(WorldRenderContext context) {

@@ -46,7 +46,7 @@ public class TrailModule extends Module {
 
 	public TrailModule() {
 		super("Trail", "3D trail behind you");
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("TrailModule", this::render));
 	}
 
 	@Override

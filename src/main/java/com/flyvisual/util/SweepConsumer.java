@@ -9,6 +9,42 @@ import org.joml.Matrix4f;
  * преобразованием из координат камеры в мир.
  */
 public final class SweepConsumer implements VertexConsumer {
+	/** Пустой приёмник: слои с другим форматом вершин (блеск, предметы) в этой накладке не рисуются. */
+	public static final VertexConsumer NOOP = new VertexConsumer() {
+		public VertexConsumer vertex(double x, double y, double z) {
+			return this;
+		}
+
+		public VertexConsumer color(int r, int g, int b, int a) {
+			return this;
+		}
+
+		public VertexConsumer texture(float u, float v) {
+			return this;
+		}
+
+		public VertexConsumer overlay(int u, int v) {
+			return this;
+		}
+
+		public VertexConsumer light(int u, int v) {
+			return this;
+		}
+
+		public VertexConsumer normal(float x, float y, float z) {
+			return this;
+		}
+
+		public void next() {
+		}
+
+		public void fixedColor(int r, int g, int b, int a) {
+		}
+
+		public void unfixColor() {
+		}
+	};
+
 	private final VertexConsumer out;
 	private final float m01, m11, m21, m31;
 	private final float ground;

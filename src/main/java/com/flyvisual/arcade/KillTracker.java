@@ -41,7 +41,7 @@ public final class KillTracker {
 	public static void init() {
 		if (inited) return;
 		inited = true;
-		AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+		AttackEntityCallback.EVENT.register(com.flyvisual.util.Guard.attack("KillTracker", (player, world, hand, entity, hit) -> {
 			try {
 				if (world.isClient && entity instanceof PlayerEntity target && target != player && player == MinecraftClient.getInstance().player) {
 					Hit h = HITS.computeIfAbsent(target.getUuid(), k -> new Hit());
@@ -52,8 +52,15 @@ public final class KillTracker {
 			} catch (Throwable ignored) {
 			}
 			return ActionResult.PASS;
+		}));
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			try {
+				tick(mc);
+			} catch (Throwable t) {
+				HITS.clear();
+				com.flyvisual.util.Guard.report("KillTracker.tick", t);
+			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(KillTracker::tick);
 	}
 
 	/** Все четыре предмета брони из незерита (частичный набор или другая броня не считаются). */

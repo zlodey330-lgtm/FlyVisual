@@ -69,7 +69,7 @@ public class WingsModule extends Module {
 	public WingsModule() {
 		super("Wings", "Animated wings on your back");
 		INSTANCE = this;
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("WingsModule", this::render));
 	}
 
 	private void render(WorldRenderContext context) {

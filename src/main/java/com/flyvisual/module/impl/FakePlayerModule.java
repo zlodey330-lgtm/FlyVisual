@@ -96,14 +96,14 @@ public class FakePlayerModule extends Module {
 		// Регистрируется последним среди модулей, поэтому остальные модули (звуки ударов, частицы,
 		// килфид, TargetESP) уже увидели удар. Мы же отменяем настоящий удар, чтобы на сервер
 		// не ушёл пакет с несуществующей сущностью.
-		AttackEntityCallback.EVENT.register((player, world, usedHand, entity, hitResult) -> {
+		AttackEntityCallback.EVENT.register(com.flyvisual.util.Guard.attack("FakePlayerModule", (player, world, usedHand, entity, hitResult) -> {
 			MinecraftClient mc = MinecraftClient.getInstance();
 			if (world.isClient() && isEnabled() && fake != null && entity == fake && player == mc.player) {
 				onHit(player);
 				return ActionResult.SUCCESS;
 			}
 			return ActionResult.PASS;
-		});
+		}));
 	}
 
 	// ------------------------------------------------------------------ включение

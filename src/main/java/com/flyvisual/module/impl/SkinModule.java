@@ -47,7 +47,7 @@ public class SkinModule extends Module {
 	public SkinModule() {
 		super("Custom Skin", "Changes your skin and size");
 		INSTANCE = this;
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("SkinModule", this::render));
 	}
 
 	@Override

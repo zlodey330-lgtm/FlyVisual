@@ -22,7 +22,7 @@ public class SkyModule extends Module {
 
 	public SkyModule() {
 		super("Sky", "Living sky with clouds, light and atmosphere");
-		WorldRenderEvents.AFTER_SETUP.register(context -> {
+		WorldRenderEvents.AFTER_SETUP.register(com.flyvisual.util.Guard.afterSetup("SkyModule", context -> {
 			if (!isEnabled()) return;
 			try {
 				SkyEngine.render(context, mode.getInt(), intensity.getFloat() / 100.0f, speed.getFloat(),
@@ -31,7 +31,7 @@ public class SkyModule extends Module {
 				// Ошибка в небе не должна ронять игру: просто перестаём рисовать
 				setEnabled(false);
 			}
-		});
+		}));
 	}
 
 	/** Своё небо рисует облака, ванильные не нужны. */

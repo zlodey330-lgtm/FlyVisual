@@ -289,14 +289,14 @@ public final class WeatherModule extends Module {
 			if (s != mode && s != setupButton) s.visibleWhen(() -> false);
 		}
 
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(com.flyvisual.util.Guard.afterTranslucent("WeatherModule", context -> {
 			if (!isEnabled() || fxFailed || !ownEffects.getBool()) return;
 			try {
 				fx.render(context, cfg);
 			} catch (Throwable error) {
 				failFx(error);
 			}
-		});
+		}));
 	}
 
 	@Override

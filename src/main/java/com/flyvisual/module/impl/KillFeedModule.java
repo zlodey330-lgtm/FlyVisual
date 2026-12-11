@@ -57,7 +57,7 @@ public class KillFeedModule extends HudModule {
 
 	public KillFeedModule() {
 		super("Kill Feed", "Shows who you killed, like in CS2", 240, 30);
-		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+		AttackEntityCallback.EVENT.register(com.flyvisual.util.Guard.attack("KillFeedModule", (player, world, hand, entity, hitResult) -> {
 			MinecraftClient mc = MinecraftClient.getInstance();
 			if (world.isClient() && isEnabled() && player == mc.player
 					&& entity instanceof LivingEntity le && le != player && !(le instanceof ArmorStandEntity)
@@ -69,7 +69,7 @@ public class KillFeedModule extends HudModule {
 				t.lastHit = tick;
 			}
 			return ActionResult.PASS;
-		});
+		}));
 	}
 
 	@Override

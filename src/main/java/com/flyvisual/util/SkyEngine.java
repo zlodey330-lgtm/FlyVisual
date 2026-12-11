@@ -759,7 +759,7 @@ public final class SkyEngine {
 
 		// порция пересчёта цветов за кадр
 		int stride = az + 1;
-		long budget = Math.max(800_000L, Math.min(3_000_000L, (long) (dt * 0.08e9f)));
+		long budget = Math.max(500_000L, Math.min(1_600_000L, (long) (dt * 0.05e9f)));
 		long t0 = System.nanoTime();
 		int rows = el + 1;
 		int done = 0;

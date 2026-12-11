@@ -58,7 +58,7 @@ public class ItemHighlightModule extends Module implements ItemSelection {
 				if (item != Items.AIR) picked.add(item);
 			}
 		}
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("ItemHighlightModule", this::render));
 	}
 
 	@Override

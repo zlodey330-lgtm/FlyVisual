@@ -107,7 +107,7 @@ public class EmoteModule extends Module {
 
 	public EmoteModule() {
 		super("Emotes", "Emotes menu: Six Seven, dance and more");
-		WorldRenderEvents.AFTER_ENTITIES.register(this::renderDigits);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("EmoteModule", this::renderDigits));
 	}
 
 	@Override

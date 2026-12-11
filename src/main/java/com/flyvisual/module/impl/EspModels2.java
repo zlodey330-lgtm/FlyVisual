@@ -196,13 +196,13 @@ final class EspModels2 {
 				sy[s][j] = y0 + f * H;
 				w[j] = 0.045f * p.sc;
 				float pulse = 0.5f + 0.5f * sin(f * 10f - p.t * 3f);
-				a[j] = (0.3f + 0.6f * pulse) * (float) Math.pow(Math.sin(3.1416f * f), 0.4) * p.a * p.gl;
+				a[j] = (0.3f + 0.6f * pulse) * (float) Math.pow(Math.max(0.0, Math.sin(3.1416f * f)), 0.4) * p.a * p.gl;
 			}
 			g.ribbon(sx[s], sy[s], sz[s], w, a, pts, s == 0 ? p.c1 : p.c2);
 		}
 		for (int j = 2; j < pts - 1; j += 3) {
 			float f = j / (pts - 1f);
-			float edge = (float) Math.pow(Math.sin(3.1416f * f), 0.5);
+			float edge = (float) Math.pow(Math.max(0.0, Math.sin(3.1416f * f)), 0.5);
 			float al = 0.4f * edge * p.a * p.gl;
 			line(g, sx[0][j], sy[0][j], sz[0][j], sx[1][j], sy[1][j], sz[1][j], 0.016f * p.sc, al, al, p.cw);
 			g.glow(sx[0][j], sy[0][j], sz[0][j], 0.05f * p.sc, p.c1, 0.6f * edge * p.a * p.gl);

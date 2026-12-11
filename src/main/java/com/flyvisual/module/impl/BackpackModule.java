@@ -32,7 +32,7 @@ public class BackpackModule extends Module {
 	public BackpackModule() {
 		super("Backpack", "A backpack on your back");
 		INSTANCE = this;
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("BackpackModule", this::render));
 	}
 
 	private void render(WorldRenderContext context) {

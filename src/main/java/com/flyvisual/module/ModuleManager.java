@@ -368,7 +368,11 @@ public final class ModuleManager {
 	public static void tick(MinecraftClient client) {
 		for (Module m : MODULES) {
 			if (m.isEnabled()) {
-				m.onTick(client);
+				try {
+					m.onTick(client);
+				} catch (Throwable t) {
+					com.flyvisual.util.Guard.report("tick:" + m.getName(), t);
+				}
 			}
 		}
 	}

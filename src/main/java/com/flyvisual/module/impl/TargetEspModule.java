@@ -47,6 +47,13 @@ public class TargetEspModule extends Module {
 
 		void v(float x, float y, float z, float r, float g, float b, float a) {
 			if (n + 8 > d.length) d = java.util.Arrays.copyOf(d, d.length * 2);
+			// Защита: нечисловая вершина (NaN) ломает отрисовку, делаем её невидимой точкой
+			if (x != x || y != y || z != z || a != a) {
+				x = 0.0f;
+				y = 0.0f;
+				z = 0.0f;
+				a = 0.0f;
+			}
 			d[n++] = x;
 			d[n++] = y;
 			d[n++] = z;
@@ -93,7 +100,7 @@ public class TargetEspModule extends Module {
 		super("TargetESP", "Visual effect around your target");
 		INSTANCE = this;
 
-		AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+		AttackEntityCallback.EVENT.register(com.flyvisual.util.Guard.attack("TargetEspModule", (player, world, hand, entity, hitResult) -> {
 			if (world.isClient() && isEnabled() && player == mc().player
 					&& entity instanceof LivingEntity living && living != player) {
 				pending = living;
@@ -101,8 +108,8 @@ public class TargetEspModule extends Module {
 				pendingTick = tickCounter;
 			}
 			return ActionResult.PASS;
-		});
-		WorldRenderEvents.AFTER_ENTITIES.register(this::render);
+		}));
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("TargetEspModule", this::render));
 	}
 
 	@Override
@@ -217,6 +224,9 @@ public class TargetEspModule extends Module {
 			}
 		}
 		if (shown == null || shown.isRemoved()) return;
+		// Не рисуем и не считаем эффект, если цель далеко или вне поля зрения (эффект выше и шире самой цели)
+		if (shown.squaredDistanceTo(mc.player) > 96.0 * 96.0) return;
+		if (context.frustum() != null && !context.frustum().isVisible(shown.getBoundingBox().expand(2.5, 3.0, 2.5))) return;
 
 		MatrixStack matrices = context.matrixStack();
 		if (matrices == null) return;

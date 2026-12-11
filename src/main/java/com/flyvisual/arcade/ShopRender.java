@@ -35,7 +35,7 @@ public final class ShopRender {
 	public static void init() {
 		if (inited) return;
 		inited = true;
-		WorldRenderEvents.AFTER_ENTITIES.register(ShopRender::render);
+		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("ShopRender", ShopRender::render));
 	}
 
 	/** Номер выбранного предмета в слоте («head» или «back») или -1. */
