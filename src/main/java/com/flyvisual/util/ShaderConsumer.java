@@ -13,8 +13,8 @@ public final class ShaderConsumer implements VertexConsumer {
 		void apply(float x, float y, float z, float nx, float ny, float nz, float[] rgba);
 	}
 
-	private static final float CELL = 0.05f;
-	private static final int MAX_CELLS = 10;
+	private static final float CELL = 0.04f;
+	private static final int MAX_CELLS = 12;
 
 	private final VertexConsumer out;
 	private final Shader shader;

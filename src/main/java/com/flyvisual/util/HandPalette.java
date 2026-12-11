@@ -40,29 +40,89 @@ public final class HandPalette {
 			{0xFFFFFF, 0x6A6A6A},
 	};
 
+	private static final int N = 512;
+	private static final float[][] LUT = new float[STOPS.length][];
+	private static float[] customLut;
+	private static int customKey = Integer.MIN_VALUE;
+
 	private HandPalette() {
 	}
 
 	/** Цвет палитры в точке p (любое число, период 1). Результат: r,g,b в out[0..2]. */
 	public static void at(int palette, int[] custom, int customCount, float p, float[] out) {
 		p = p - (float) Math.floor(p);
-		if (palette == RAINBOW) {
-			int c = ColorUtil.hsv(p * 360.0f, 0.85f, 1.0f);
-			out[0] = ColorUtil.red(c);
-			out[1] = ColorUtil.green(c);
-			out[2] = ColorUtil.blue(c);
-			return;
+		float[] t = table(palette, custom, customCount);
+		float f = p * N;
+		int i = (int) f;
+		if (i >= N) i = N - 1;
+		float k = f - i;
+		int j = i + 1 == N ? 0 : i + 1;
+		for (int c = 0; c < 3; c++) {
+			float a = t[i * 3 + c];
+			out[c] = a + (t[j * 3 + c] - a) * k;
 		}
-		int[] stops = palette == CUSTOM ? custom : STOPS[Math.min(palette, STOPS.length - 1)];
-		int n = palette == CUSTOM ? customCount : stops.length;
-		float pos = p * n;
-		int i = (int) pos;
-		float f = pos - i;
-		f = f * f * (3.0f - 2.0f * f);
-		int a = stops[i % n];
-		int b = stops[(i + 1) % n];
-		out[0] = ColorUtil.red(a) + (ColorUtil.red(b) - ColorUtil.red(a)) * f;
-		out[1] = ColorUtil.green(a) + (ColorUtil.green(b) - ColorUtil.green(a)) * f;
-		out[2] = ColorUtil.blue(a) + (ColorUtil.blue(b) - ColorUtil.blue(a)) * f;
+	}
+
+	private static float[] table(int palette, int[] custom, int customCount) {
+		if (palette == CUSTOM) {
+			int key = customCount * 31 + custom[0] * 7 + custom[1] * 13 + custom[2] * 17;
+			if (customLut == null || key != customKey) {
+				customLut = fill(new float[N * 3], false, java.util.Arrays.copyOf(custom, Math.max(2, Math.min(3, customCount))));
+				customKey = key;
+			}
+			return customLut;
+		}
+		int idx = Math.min(palette, STOPS.length - 1);
+		float[] t = LUT[idx];
+		if (t == null) {
+			t = fill(new float[N * 3], idx == RAINBOW, idx == RAINBOW ? null : STOPS[idx]);
+			LUT[idx] = t;
+		}
+		return t;
+	}
+
+	/** Таблица цветов по кругу. Цвета смешиваются в линейном свете, поэтому середины переходов яркие и чистые, не грязные. */
+	private static float[] fill(float[] out, boolean rainbow, int[] stops) {
+		if (rainbow) {
+			for (int i = 0; i < N; i++) {
+				int c = ColorUtil.hsv(i * 360.0f / N, 0.82f, 1.0f);
+				out[i * 3] = ColorUtil.red(c);
+				out[i * 3 + 1] = ColorUtil.green(c);
+				out[i * 3 + 2] = ColorUtil.blue(c);
+			}
+			return out;
+		}
+		int n = stops.length;
+		float[][] lin = new float[n][3];
+		for (int i = 0; i < n; i++) {
+			lin[i][0] = toLinear(ColorUtil.red(stops[i]));
+			lin[i][1] = toLinear(ColorUtil.green(stops[i]));
+			lin[i][2] = toLinear(ColorUtil.blue(stops[i]));
+		}
+		for (int i = 0; i < N; i++) {
+			float pos = (float) i / N * n;
+			int seg = (int) pos;
+			float t = pos - seg;
+			float[] p0 = lin[(seg - 1 + n * 2) % n];
+			float[] p1 = lin[seg % n];
+			float[] p2 = lin[(seg + 1) % n];
+			float[] p3 = lin[(seg + 2) % n];
+			for (int c = 0; c < 3; c++) {
+				// Кубический сплайн Катмулла-Рома: плавный и без остановок на опорных цветах
+				float v = 0.5f * ((2.0f * p1[c]) + (-p0[c] + p2[c]) * t
+						+ (2.0f * p0[c] - 5.0f * p1[c] + 4.0f * p2[c] - p3[c]) * t * t
+						+ (-p0[c] + 3.0f * p1[c] - 3.0f * p2[c] + p3[c]) * t * t * t);
+				out[i * 3 + c] = toSrgb(Math.max(0.0f, Math.min(1.0f, v)));
+			}
+		}
+		return out;
+	}
+
+	private static float toLinear(float c) {
+		return (float) Math.pow(c, 2.2);
+	}
+
+	private static float toSrgb(float c) {
+		return (float) Math.pow(c, 1.0 / 2.2);
 	}
 }

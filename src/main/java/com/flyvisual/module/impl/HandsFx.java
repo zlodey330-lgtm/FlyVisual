@@ -145,6 +145,7 @@ public class HandsFx extends Module implements ItemSelection {
 		final float[] col = new float[3];
 		// параметры слоя
 		float base, floor, rimExp;
+		float sheenK;
 
 		void prepare(float anchorX, float anchorY, float anchorZ) {
 			ax = anchorX;
@@ -161,6 +162,7 @@ public class HandsFx extends Module implements ItemSelection {
 			custom[1] = ColorUtil.hsv(hue2.getFloat(), 0.9f, 1.0f);
 			custom[2] = ColorUtil.hsv(hue3.getFloat(), 0.9f, 1.0f);
 			customN = customCount.getInt() == 0 ? 2 : 3;
+			sheenK = 0.42f * shimmer.getFloat();
 		}
 
 		void layer(float baseAlpha, float floorK, float exp) {
@@ -199,25 +201,43 @@ public class HandsFx extends Module implements ItemSelection {
 			float mod = 1.0f;
 			switch (md) {
 				case 1 -> p = phase + 0.16f * (float) Math.sin((ry * 1.3f - rx * 0.9f + rz * 0.6f) * 9.0f + t * TAU * 0.6f);
-				case 2 -> mod = 0.45f + 0.55f * smooth((float) Math.sin(phase * TAU * 4.0f));
+				case 2 -> mod = 0.55f + 0.45f * smooth((float) Math.sin(phase * TAU * 4.0f));
 				case 3 -> {
 					p = phase * 0.35f;
-					mod = 0.55f + 0.45f * (0.5f + 0.5f * (float) Math.sin(t * TAU * 0.9f));
+					mod = 0.6f + 0.4f * (0.5f + 0.5f * (float) Math.sin(t * TAU * 0.9f));
 				}
 				case 4 -> {
 					float s = (float) Math.sin((x * 41.0f + y * 37.0f + z * 29.0f) + t * TAU * 1.6f);
 					s = Math.max(0.0f, s);
-					mod = 0.4f + 0.6f * s * s * s;
+					mod = 0.5f + 0.5f * s * s * s;
 				}
 				case 5 -> p = (float) Math.atan2(ry, rx) / TAU * 2.0f + phase * 0.5f;
 				default -> {
 				}
 			}
+			// Радужный отлив: цвет слегка сдвигается в зависимости от угла к камере, как на мыльном пузыре
+			p += (rim - 0.35f) * 0.20f;
 			HandPalette.at(pal, custom, customN, p, col);
+
+			// Мягкое объёмное освещение: свет сверху-слева-спереди, тени не чернее 64 %
+			float ndl = 0.0f;
+			if (nl > 1.0e-4f) {
+				ndl = (nx * -0.39f + ny * 0.68f + nz * 0.58f) / nl;
+			}
+			float light = 0.82f + 0.18f * ndl;
+
+			// Бегущий блик: узкая светлая полоса, плывёт вдоль выбранного направления
+			float sw = 0.5f + 0.5f * (float) Math.sin((q * freq * 0.7f - t * 0.9f) * TAU);
+			float sheen = Math.max(0.0f, Math.min(1.0f, (sw - 0.84f) / 0.16f));
+			sheen = sheen * sheen * (3.0f - 2.0f * sheen) * sheenK;
+			float whiten = sheen + rim * 0.10f;
+
 			float lum = col[0] * 0.3f + col[1] * 0.59f + col[2] * 0.11f;
 			for (int i = 0; i < 3; i++) {
 				float c = lum + (col[i] - lum) * sa;
-				out[i] = Math.max(0.0f, Math.min(1.0f, c * br));
+				c = c * br * light;
+				c = c + (1.0f - c) * whiten;
+				out[i] = Math.max(0.0f, Math.min(1.0f, c));
 			}
 			float a = base * mod * (floor + (1.0f - floor) * rim);
 			// В шейдере сущностей прозрачность ниже 0.1 просто отбрасывается: держим выше, чтобы не было ступенек
@@ -237,7 +257,7 @@ public class HandsFx extends Module implements ItemSelection {
 			// Второй вызов в том же кадре (рука и предмет) время не двигает
 			if (dt > 0.002f) {
 				clock += Math.min(dt, 0.1f) * speed.getFloat();
-				if (clock > 10000.0f) clock -= 10000.0f;
+				if (clock > 1000.0f) clock -= 1000.0f;
 				lastNs = now;
 			}
 		} else {
@@ -286,15 +306,17 @@ public class HandsFx extends Module implements ItemSelection {
 			float th = thick.getFloat();
 			float sh = shimmer.getFloat();
 
+			// Слои почти не увеличивают предмет: блеск лежит на самой поверхности, а тонкая кайма
+			// выступает максимум на 3-6 % и не закрывает обзор.
 			if (sh > 0.01f && g > 0.01f) {
-				look.layer(Math.min(1.0f, (0.22f + 0.55f * sh) * g), 0.55f, 1.3f);
-				itemPass(entity, stack, mode, leftHanded, matrices, consumers, 1.006f);
+				look.layer(Math.min(1.0f, (0.14f + 0.42f * sh) * g), 0.45f, 1.3f);
+				itemPass(entity, stack, mode, leftHanded, matrices, consumers, 1.004f);
 			}
 			if (v > 0.01f && g > 0.01f) {
-				look.layer(Math.min(1.0f, 0.55f * v * g), 0.2f, 1.2f);
-				itemPass(entity, stack, mode, leftHanded, matrices, consumers, 1.0f + 0.045f * th);
-				look.layer(Math.min(1.0f, 0.32f * v * g), 0.2f, 1.0f);
-				itemPass(entity, stack, mode, leftHanded, matrices, consumers, 1.0f + 0.10f * th);
+				look.layer(Math.min(1.0f, 0.40f * v * g), 0.15f, 1.4f);
+				itemPass(entity, stack, mode, leftHanded, matrices, consumers, 1.0f + Math.min(0.03f, 0.010f * th));
+				look.layer(Math.min(1.0f, 0.22f * v * g), 0.10f, 1.2f);
+				itemPass(entity, stack, mode, leftHanded, matrices, consumers, 1.0f + Math.min(0.06f, 0.022f * th));
 			}
 		} catch (Throwable ignored) {
 			// Эффект не должен ронять игру
@@ -349,14 +371,14 @@ public class HandsFx extends Module implements ItemSelection {
 			float sh = shimmer.getFloat();
 
 			if (sh > 0.01f) {
-				look.layer(Math.min(1.0f, (0.22f + 0.55f * sh) * g), 0.5f, 1.3f);
-				armPass(matrices, real, target, part, centerPx, 1.04f, u, v);
+				look.layer(Math.min(1.0f, (0.16f + 0.46f * sh) * g), 0.45f, 1.3f);
+				armPass(matrices, real, target, part, centerPx, 1.012f, u, v);
 			}
 			if (vi > 0.01f) {
-				look.layer(Math.min(1.0f, 0.55f * vi * g), 0.25f, 1.2f);
-				armPass(matrices, real, target, part, centerPx, 1.0f + 0.16f * th, u, v);
-				look.layer(Math.min(1.0f, 0.32f * vi * g), 0.25f, 1.0f);
-				armPass(matrices, real, target, part, centerPx, 1.0f + 0.34f * th, u, v);
+				look.layer(Math.min(1.0f, 0.40f * vi * g), 0.18f, 1.4f);
+				armPass(matrices, real, target, part, centerPx, 1.0f + Math.min(0.08f, 0.03f * th), u, v);
+				look.layer(Math.min(1.0f, 0.22f * vi * g), 0.12f, 1.2f);
+				armPass(matrices, real, target, part, centerPx, 1.0f + Math.min(0.16f, 0.06f * th), u, v);
 			}
 		} catch (Throwable ignored) {
 			// Эффект не должен ронять игру
