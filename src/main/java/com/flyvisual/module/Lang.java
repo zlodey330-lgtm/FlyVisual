@@ -181,6 +181,7 @@ public final class Lang {
 			Map.entry("Warning color (hue)", "Цвет предупреждения"),
 			Map.entry("Wings", "Крылья"),
 			Map.entry("Cosmetic style", "Стиль"),
+			Map.entry("GPU acceleration", "GPU-ускорение (быстрее)"),
 			Map.entry("Wings size", "Размер крыльев"),
 			Map.entry("Wing particles", "Частицы крыльев"),
 			Map.entry("Flap speed", "Скорость взмахов"),

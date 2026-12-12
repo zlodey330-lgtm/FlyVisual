@@ -11,6 +11,14 @@ import org.joml.Matrix4f;
 public final class VoxelPart {
 	// Яркость граней: верх, низ, +X, -X, +Z, -Z
 	private static final float[] SHADE = {1.0f, 0.55f, 0.80f, 0.80f, 0.90f, 0.72f};
+	/** Сетка текселей HD-фактуры на единицу длины модели. */
+	private static final float TEXEL = 64.0f;
+	/** Дальше этого расстояния (блоков) вместо HD рисуется лёгкая блочная версия: деталей всё равно не видно. */
+	private static final float HD_RANGE = 24.0f;
+	/** Модели короче этого (в числах, 6 на вершину) рисуем обычным способом: загрузка в видеопамять не окупится. */
+	private static final int GPU_MIN = 6 * 4 * 48;
+	private GpuMesh gpuVoxel;
+	private GpuMesh gpuHd;
 	private static final int[][] DIR = {{0, 1, 0}, {0, -1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
 
 	/** По 24 числа на квад: 4 вершины × (x, y, z, r, g, b). */
@@ -114,9 +122,15 @@ public final class VoxelPart {
 					if (sdf.d(x, y, z) < 0.0f) {
 						int idx = (k * ny + j) * nx + i;
 						solid[idx] = true;
-						// Тонкая материальная фактура вместо блочного зерна
-						float grain = 0.965f + 0.07f * Voxels.noise(x * 90.0f, y * 90.0f, z * 90.0f);
-						color[idx] = Voxels.lum(paint.rgb(x, y, z), grain);
+						// Чёткая мелкая фактура: резкое зерно на ячейку и средние пятна, а не размытый шум.
+						// Цвет берётся по сетке текселей, поэтому края узора остаются чёткими.
+						float qx = (float) Math.floor(x * TEXEL) / TEXEL + 0.5f / TEXEL;
+						float qy = (float) Math.floor(y * TEXEL) / TEXEL + 0.5f / TEXEL;
+						float qz = (float) Math.floor(z * TEXEL) / TEXEL + 0.5f / TEXEL;
+						float fine = Voxels.grain(x, y, z, 1.0f / TEXEL);
+						float patch = Voxels.grain(x, y, z, 4.0f / TEXEL);
+						float grain = 0.94f + 0.08f * fine + 0.05f * patch;
+						color[idx] = Voxels.lum(paint.rgb(qx, qy, qz), grain);
 					}
 				}
 			}
@@ -291,13 +305,32 @@ public final class VoxelPart {
 	public void draw(MatrixStack ms, Draw3d d, float light, float alpha) {
 		Matrix4f m = ms.peek().getPositionMatrix();
 		float[] a = data;
+		boolean isHd = false;
 		if (CosmeticStyle.hd() && hdSource != null) {
-			float[] h = hdData;
-			if (h != null) a = h;
-			else startHd();
+			// Расстояние до части (позиции камерно-относительные): вдали деталей HD не видно, рисуем лёгкую версию
+			float dx = m.m30();
+			float dy = m.m31();
+			float dz = m.m32();
+			if (dx * dx + dy * dy + dz * dz < HD_RANGE * HD_RANGE) {
+				float[] h = hdData;
+				if (h != null) {
+					a = h;
+					isHd = true;
+				} else {
+					startHd();
+				}
+			}
 		}
-		for (int i = 0; i < a.length; i += 6) {
-			d.vert(m, a[i], a[i + 1], a[i + 2], a[i + 3] * light, a[i + 4] * light, a[i + 5] * light, alpha);
+		// Крупные модели лежат в видеопамяти: процессор их больше не пересчитывает каждый кадр
+		if (a.length >= GPU_MIN && GpuMesh.usable()) {
+			GpuMesh g = isHd ? gpuHd : gpuVoxel;
+			if (g == null || g.source != a) {
+				g = GpuMesh.create(a);
+				if (isHd) gpuHd = g;
+				else gpuVoxel = g;
+			}
+			if (g != null && d.drawMesh(g, m, light, alpha)) return;
 		}
+		d.quads(m, a, light, alpha);
 	}
 }

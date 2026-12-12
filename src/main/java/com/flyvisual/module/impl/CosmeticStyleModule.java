@@ -11,10 +11,17 @@ import com.flyvisual.module.Module;
 public class CosmeticStyleModule extends Module {
 	private static CosmeticStyleModule inst;
 	private final DoubleSetting style = addChoice("Cosmetic style", 0, "Voxel", "HD");
+	private final DoubleSetting gpu = addToggle("GPU acceleration", true);
 
 	public CosmeticStyleModule() {
 		super("Cosmetic Style", "Voxel or HD look for all cosmetics");
 		inst = this;
+	}
+
+	/** GPU-ускорение включено (настройка работает и при выключенной функции). */
+	public static boolean gpuOn() {
+		CosmeticStyleModule m = inst;
+		return m == null || m.gpu.getBool();
 	}
 
 	public static boolean isHd() {

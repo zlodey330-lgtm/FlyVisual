@@ -130,8 +130,9 @@ public final class SmoothMesher {
 		float[] nxp = new float[vc];
 		float[] nyp = new float[vc];
 		float[] nzp = new float[vc];
-		float limit = res * 0.95f;
-		for (int pass = 0; pass < 4; pass++) {
+		// Мягкое сглаживание: убирает ступеньки, но не «плавит» форму (раньше 4 прохода делали из модели пластилин)
+		float limit = res * 0.65f;
+		for (int pass = 0; pass < 2; pass++) {
 			for (int k = -1; k < nz; k++) {
 				for (int j = -1; j < ny; j++) {
 					for (int i = -1; i < nx; i++) {
@@ -164,9 +165,9 @@ public final class SmoothMesher {
 							nzp[id] = vz[id];
 							continue;
 						}
-						float tx = vx[id] + (sx / cnt - vx[id]) * 0.6f;
-						float ty = vy[id] + (sy / cnt - vy[id]) * 0.6f;
-						float tz = vz[id] + (sz / cnt - vz[id]) * 0.6f;
+						float tx = vx[id] + (sx / cnt - vx[id]) * 0.5f;
+						float ty = vy[id] + (sy / cnt - vy[id]) * 0.5f;
+						float tz = vz[id] + (sz / cnt - vz[id]) * 0.5f;
 						// Не уходим от исходного положения дальше limit
 						float ex = tx - ax[id];
 						float ey = ty - ay[id];
@@ -201,8 +202,9 @@ public final class SmoothMesher {
 				}
 			}
 		}
-		field = blur(field, bx, by, bz);
-		field = blur(field, bx, by, bz);
+		// Одно размытие для нормалей (острее форма), второе для мягкой тени во впадинах
+		final float[] sharpField = blur(field, bx, by, bz);
+		final float[] softField = blur(sharpField, bx, by, bz);
 
 		// Освещение, запечённое в цвет вершин
 		float ll = (float) Math.sqrt(LX * LX + LY * LY + LZ * LZ);
@@ -213,9 +215,9 @@ public final class SmoothMesher {
 			int ci = Math.round((vx[id] - ox) / res - 0.5f);
 			int cj = Math.round((vy[id] - oy) / res - 0.5f);
 			int ck = Math.round((vz[id] - oz) / res - 0.5f);
-			float gx = f(field, bx, by, bz, ci + 1, cj, ck) - f(field, bx, by, bz, ci - 1, cj, ck);
-			float gy = f(field, bx, by, bz, ci, cj + 1, ck) - f(field, bx, by, bz, ci, cj - 1, ck);
-			float gz = f(field, bx, by, bz, ci, cj, ck + 1) - f(field, bx, by, bz, ci, cj, ck - 1);
+			float gx = f(sharpField, bx, by, bz, ci + 1, cj, ck) - f(sharpField, bx, by, bz, ci - 1, cj, ck);
+			float gy = f(sharpField, bx, by, bz, ci, cj + 1, ck) - f(sharpField, bx, by, bz, ci, cj - 1, ck);
+			float gz = f(sharpField, bx, by, bz, ci, cj, ck + 1) - f(sharpField, bx, by, bz, ci, cj, ck - 1);
 			float gl = (float) Math.sqrt(gx * gx + gy * gy + gz * gz);
 			float nxn = 0;
 			float nyn = 1;
@@ -227,13 +229,19 @@ public final class SmoothMesher {
 				nzn = -gz / gl;
 			}
 			float diffuse = Math.max(0.0f, nxn * lx + nyn * ly + nzn * lz);
-			float shade = 0.52f + 0.48f * diffuse;
+			// Контрастнее: глубокие тени и яркие света, форма читается лучше
+			float shade = 0.44f + 0.52f * diffuse;
+			// Подсветка снизу-сзади добавляет объём тёмной стороне
+			shade += 0.06f * Math.max(0.0f, -nxn * lx - nzn * lz) * (1.0f - diffuse);
 			// Низ темнее (земля затеняет)
 			if (nyn < 0) shade *= 0.86f + 0.14f * (1.0f + nyn);
 			// Тень в впадинах: рядом с вершиной много заполненных ячеек
-			float occ = f(field, bx, by, bz, ci, cj, ck);
+			float occ = f(softField, bx, by, bz, ci, cj, ck);
 			float ao = 1.0f - Math.max(0.0f, occ - 0.5f) * 0.9f * aoStrength;
 			shade *= Math.max(0.5f, Math.min(1.0f, ao));
+			// Рёбра и выступы чуть светлее, складки темнее: чёткий «литой» контур вместо мыльной поверхности
+			float edge = f(sharpField, bx, by, bz, ci, cj, ck) - 0.5f;
+			shade *= 1.0f - Math.max(-0.30f, Math.min(0.30f, edge)) * 0.28f;
 			cr[id] = Math.min(1.0f, cr[id] * shade);
 			cg[id] = Math.min(1.0f, cg[id] * shade);
 			cb[id] = Math.min(1.0f, cb[id] * shade);
