@@ -24,6 +24,7 @@ public class FlyVisualClient implements ClientModInitializer {
 		FlyConfig.load();
 		ModuleManager.init();
 		com.flyvisual.util.GreenGrassPack.register();
+		com.flyvisual.util.SkyShader.register();
 
 		menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.flyvisual.menu",

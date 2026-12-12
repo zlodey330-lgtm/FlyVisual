@@ -706,12 +706,21 @@ public final class SkyEngine {
 		return fog;
 	}
 
+	/** Плавно подтягивает цвет тумана к цвету горизонта (используется шейдерным небом). */
+	public static void setFog(float r, float g, float b, float dt) {
+		float k = Math.min(1f, dt * 4f);
+		fog[0] += (r - fog[0]) * k;
+		fog[1] += (g - fog[1]) * k;
+		fog[2] += (b - fog[2]) * k;
+	}
+
 	public static boolean isFailed() {
 		return failed;
 	}
 
 	public static void render(WorldRenderContext ctx, int mode, float intensity, float speed, float cloudAmount, float cloudSpeed,
 							  boolean bodies, boolean fx, int detail) {
+		if (SkyShader.render(ctx, mode, intensity, speed, cloudAmount, cloudSpeed, bodies, fx, detail)) return;
 		if (failed) return;
 		ClientWorld world = ctx.world();
 		MatrixStack ms = ctx.matrixStack();
@@ -882,6 +891,7 @@ public final class SkyEngine {
 
 	/** Живое превью режима в квадрате (x,y,s): настоящий расчёт неба по сетке, плюс солнце, звёзды, сияние. t — время демонстрации. */
 	public static void preview(DrawContext d, int mode, int x, int y, int s, float t, float alpha) {
+		if (SkyShader.preview(d, Math.max(0, Math.min(MODES.length - 1, mode)), x, y, s, t, alpha)) return;
 		mode = Math.max(0, Math.min(MODES.length - 1, mode));
 		Mode m = MODES[mode];
 		Ctx c = PC;

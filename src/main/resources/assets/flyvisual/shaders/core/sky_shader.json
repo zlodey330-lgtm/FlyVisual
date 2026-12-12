@@ -1,0 +1,34 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "srcalpha",
+        "dstrgb": "1-srcalpha"
+    },
+    "vertex": "flyvisual:sky_shader",
+    "fragment": "flyvisual:sky_shader",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [],
+    "uniforms": [
+        { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "A", "type": "float", "count": 4, "values": [ 0.0, 0.5, 1.7, 1.0 ] },
+        { "name": "B", "type": "float", "count": 4, "values": [ 0.0, 1.0, 0.0, 0.07 ] },
+        { "name": "C", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.2, 0.0 ] },
+        { "name": "D", "type": "float", "count": 4, "values": [ 1.0, 1.0, 0.0, 0.0 ] },
+        { "name": "E", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 0.1 ] },
+        { "name": "F", "type": "float", "count": 4, "values": [ 1.0, 1.0, 0.0, 0.0 ] },
+        { "name": "Fwd", "type": "float", "count": 4, "values": [ 0.0, 0.3, 1.0, 0.8 ] },
+        { "name": "Moon", "type": "float", "count": 4, "values": [ 0.0, -1.0, 0.0, 0.0 ] },
+        { "name": "Bolt", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Hor", "type": "float", "count": 4, "values": [ 0.74, 0.86, 0.98, 1.0 ] },
+        { "name": "Mid", "type": "float", "count": 4, "values": [ 0.36, 0.6, 0.94, 1.0 ] },
+        { "name": "Zen", "type": "float", "count": 4, "values": [ 0.13, 0.32, 0.74, 1.0 ] },
+        { "name": "Cl", "type": "float", "count": 4, "values": [ 1.0, 0.99, 0.97, 1.0 ] },
+        { "name": "Cs", "type": "float", "count": 4, "values": [ 0.58, 0.64, 0.78, 1.0 ] },
+        { "name": "SunC", "type": "float", "count": 4, "values": [ 1.0, 0.93, 0.75, 1.0 ] },
+        { "name": "StarC", "type": "float", "count": 4, "values": [ 1.0, 1.0, 1.0, 1.0 ] }
+    ]
+}
