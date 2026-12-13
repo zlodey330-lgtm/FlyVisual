@@ -165,6 +165,7 @@ public final class ModuleManager {
 		MODULES.add(smoothAnims);
 		MODULES.add(new TotemCounterModule());
 		MODULES.add(new HatModule());
+		MODULES.add(new com.flyvisual.module.impl.EnchantGlintModule());
 		MODULES.add(new com.flyvisual.module.impl.CosmeticStyleModule());
 		MODULES.add(new BackpackModule());
 		com.flyvisual.arcade.ShopRender.init();

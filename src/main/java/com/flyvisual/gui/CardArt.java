@@ -18,7 +18,7 @@ final class CardArt {
 	}
 
 	enum Kind {
-		HUD, WINGS, HAT, MASK, BACKPACK, PET, CROSSHAIR, TRAIL, JUMP, KILL, ESP, AURA, DAMAGE, SKY, CURSOR, SWING, STYLE
+		HUD, WINGS, HAT, MASK, BACKPACK, PET, CROSSHAIR, TRAIL, JUMP, KILL, ESP, AURA, DAMAGE, SKY, CURSOR, SWING, STYLE, GLINT
 	}
 
 	/** Какие настройки показываются карточками. null = обычная строка. */
@@ -38,6 +38,7 @@ final class CardArt {
 			case "Aura.Pattern": return Kind.AURA;
 			case "Damage Particles.Type": return Kind.DAMAGE;
 			case "Sky.Sky mode": return Kind.SKY;
+			case "Enchant Glint.Glint color": return Kind.GLINT;
 			case "Cosmetic Style.Cosmetic style": return Kind.STYLE;
 			case "Menu Cursor.Cursor style": return Kind.CURSOR;
 			case "Swing Animation.Swing style": return Kind.SWING;
@@ -183,6 +184,32 @@ final class CardArt {
 				c.drawText(tr, dmg, cx - tr.getWidth(dmg) / 2, cy(y, s) - 4 - (int) (k * 12), (Math.max(0, (int) (255 * (1 - k))) << 24) | 0xFF5555, false);
 			}
 			case SKY -> com.flyvisual.util.SkyEngine.preview(c, idx, x, y, s, t, a);
+			case GLINT -> {
+				int rgb = com.flyvisual.module.impl.EnchantGlintModule.previewRgb(idx, t);
+				int al = Math.max(0, Math.min(255, Math.round(a * 255.0f)));
+				int base = (al << 24) | rgb;
+				int soft = (Math.round(al * 0.35f) << 24) | rgb;
+				int pad = Math.max(10, s / 5);
+				int x0 = x + pad;
+				int x1 = x + s - pad;
+				int y0 = y + pad - 2;
+				int y1 = y + s - pad - 2;
+				// Клинок на тёмной подложке, поверх него бежит цветной блик
+				c.fill(x0 - 3, y0 - 3, x1 + 3, y1 + 3, (Math.round(al * 0.45f) << 24) | 0x0B0D12);
+				line(c, x0 + 2, y1 - 2, x1 - 2, y0 + 2, 5, (al << 24) | 0x9AA4B8);
+				line(c, x0 + 2, y1 - 2, x1 - 2, y0 + 2, 3, soft);
+				float sh = (t * 0.8f) % 1.0f;
+				for (int k = 0; k < 9; k++) {
+					float f = ((k / 9.0f) + sh) % 1.0f;
+					float px = x0 + 2 + (x1 - x0 - 4) * f;
+					float py = y1 - 2 - (y1 - y0 - 4) * f;
+					float fall = 1.0f - Math.abs(f - 0.5f) * 1.2f;
+					int ga = Math.round(al * Math.max(0.15f, fall));
+					dot(c, px, py, 3, (ga << 24) | rgb);
+				}
+				c.fill(x0, y1 + 6, x1, y1 + 9, base);
+				c.fill(x0, y1 + 6, x0 + Math.round((x1 - x0) * (0.35f + 0.65f * (float) (0.5 + 0.5 * Math.sin(t * 2.2)))), y1 + 9, (al << 24) | 0xFFFFFF);
+			}
 			case CURSOR -> {
 				float px = x + s * 0.3f + (float) Math.sin(t * 2.2) * s * 0.18f;
 				float py = y + s * 0.3f + (float) Math.cos(t * 1.7) * s * 0.14f;

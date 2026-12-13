@@ -368,6 +368,7 @@ vec4 cumulus(vec3 d, vec3 L, float sunVis, vec3 hazeCol, float flash) {
     vec2 w = vec2(vnoise2(p * 0.55 + vec2(tt, 3.7)), vnoise2(p * 0.55 + vec2(9.2, -tt)));
     p += (w - 0.5) * 0.55;
     int oct = D.y < 0.5 ? 4 : (D.y < 1.5 ? 5 : 6);
+    if (up < 0.12) oct = max(oct - 1, 4);
     float cover = clamp(A.y + C.y * 0.45, 0.0, 1.0);
     float thr = mix(0.72, 0.40, cover);
     float wid = 0.10 + 0.10 * C.z;
@@ -376,12 +377,12 @@ vec4 cumulus(vec3 d, vec3 L, float sunVis, vec3 hazeCol, float flash) {
     n += (det - 0.5) * 0.24;
     float dens = ss(thr, thr + wid, n);
     if (dens < 0.004) return vec4(0.0);
-    int steps = D.y < 0.5 ? 2 : (D.y < 1.5 ? 3 : 4);
+    int steps = D.y < 0.5 ? 2 : (D.y < 1.5 ? 2 : 3);
     vec2 ls = L.xz / max(L.y, 0.2) * 0.11;
     float acc = 0.0;
     for (int i = 1; i < 5; i++) {
         if (i > steps) break;
-        acc += ss(thr, thr + wid, fbm2(p + ls * float(i), oct - 1) + (det - 0.5) * 0.12);
+        acc += ss(thr, thr + wid, fbm2(p + ls * float(i), oct - 2) + (det - 0.5) * 0.12);
     }
     float occl = acc / float(steps);
     float light = exp(-occl * 2.6);
@@ -546,9 +547,9 @@ void main() {
     // --- облака
     vec3 hazeCol = mix(Hor.rgb, Mid.rgb, 0.15);
     float flash = C.w;
-    vec4 ci = cirrus(d, L, sunVis);
+    vec4 ci = el > 0.02 ? cirrus(d, L, sunVis) : vec4(0.0);
     vec3 col = mix(sky, ci.rgb, ci.a * 0.9);
-    vec4 cu = cumulus(d, L, sunVis, hazeCol, flash);
+    vec4 cu = el > 0.008 ? cumulus(d, L, sunVis, hazeCol, flash) : vec4(0.0);
     float shim = fxw(SHIMMER);
     if (shim > 0.001) {
         float hs = 0.5 + 0.5 * sin(vnoise2(d.xz * 3.0 / (d.y + 0.2)) * 8.0 + t * 0.4);

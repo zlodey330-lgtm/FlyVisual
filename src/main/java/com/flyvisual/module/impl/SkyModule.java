@@ -19,12 +19,14 @@ public class SkyModule extends Module {
 	private final DoubleSetting bodies = addToggle("Celestial bodies", true);
 	private final DoubleSetting effects = addToggle("Sky effects", true);
 	private final DoubleSetting detail = addChoice("Sky detail", 1, "Низкая", "Средняя", "Высокая");
+	private final DoubleSetting resolution = addChoice("Sky resolution", 2, "Полное", "Высокое (75%)", "Среднее (50%)", "Низкое (35%)");
 
 	public SkyModule() {
 		super("Sky", "Living sky with clouds, light and atmosphere");
 		WorldRenderEvents.AFTER_SETUP.register(com.flyvisual.util.Guard.afterSetup("SkyModule", context -> {
 			if (!isEnabled()) return;
 			try {
+				com.flyvisual.util.SkyShader.setResolution(resolution.getInt());
 				SkyEngine.render(context, mode.getInt(), intensity.getFloat() / 100.0f, speed.getFloat(),
 						cloudAmount.getFloat(), cloudSpeed.getFloat(), bodies.getBool(), effects.getBool(), detail.getInt());
 			} catch (Throwable t) {

@@ -40,6 +40,11 @@ public final class SkyShader {
 	private static final float[] HOR = new float[3];
 	private static final SkyParams.In IN = new SkyParams.In();
 	private static VertexBuffer dome;
+	private static final double LOW = -0.26;
+	private static int resolution = 2;
+	private static net.minecraft.client.gl.SimpleFramebuffer fbo;
+	private static int fw, fh;
+	private static boolean fboFailed;
 
 	private static int curMode = -1, prevMode = -1;
 	private static float blend = 1f;
@@ -83,14 +88,15 @@ public final class SkyShader {
 
 	private static VertexBuffer dome() {
 		if (dome != null) return dome;
-		int az = 48;
-		int el = 24;
+		// Ниже горизонта всё равно земля: купол начинается чуть под линией горизонта, и видеокарта не считает лишнее
+		int az = 40;
+		int el = 16;
 		float r = 90f;
 		BufferBuilder bb = new BufferBuilder(az * el * 4 * 20 + 256);
 		bb.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
 		for (int j = 0; j < el; j++) {
-			double e0 = -Math.PI / 2 + Math.PI * j / el;
-			double e1 = -Math.PI / 2 + Math.PI * (j + 1) / el;
+			double e0 = LOW + (Math.PI / 2 - LOW) * j / el;
+			double e1 = LOW + (Math.PI / 2 - LOW) * (j + 1) / el;
 			for (int i = 0; i < az; i++) {
 				double a0 = Math.PI * 2 * i / az;
 				double a1 = Math.PI * 2 * (i + 1) / az;
@@ -163,15 +169,20 @@ public final class SkyShader {
 			setUniforms(p);
 			Matrix4f mv = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(ctx.matrixStack().peek().getPositionMatrix());
 			RenderSystem.setShader(() -> p);
-			RenderSystem.enableBlend();
-			RenderSystem.defaultBlendFunc();
 			RenderSystem.disableCull();
 			RenderSystem.disableDepthTest();
 			RenderSystem.depthMask(false);
 			VertexBuffer vb = dome();
-			vb.bind();
-			vb.draw(mv, RenderSystem.getProjectionMatrix(), p);
-			VertexBuffer.unbind();
+			float scale = SCALES[Math.max(0, Math.min(SCALES.length - 1, resolution))];
+			boolean done = false;
+			if (scale < 0.99f && !fboFailed) done = drawLowRes(vb, mv, p, scale);
+			if (!done) {
+				RenderSystem.enableBlend();
+				RenderSystem.defaultBlendFunc();
+				vb.bind();
+				vb.draw(mv, RenderSystem.getProjectionMatrix(), p);
+				VertexBuffer.unbind();
+			}
 			RenderSystem.depthMask(true);
 			RenderSystem.enableDepthTest();
 			RenderSystem.enableCull();
@@ -183,6 +194,83 @@ public final class SkyShader {
 			RenderSystem.enableCull();
 			RenderSystem.disableBlend();
 			fail(t);
+			return false;
+		}
+	}
+
+	private static final float[] SCALES = {1.0f, 0.75f, 0.5f, 0.35f};
+
+	/** Разрешение неба: 0 полное, 1 высокое (75%), 2 среднее (50%), 3 низкое (35%). */
+	public static void setResolution(int r) {
+		resolution = r;
+	}
+
+	/**
+	 * Небо считается в уменьшенный буфер и растягивается с фильтрацией: облака мягкие, поэтому разницы почти не видно,
+	 * а число считаемых пикселей падает в 2–8 раз. При любой ошибке сразу возвращаемся к прямой отрисовке.
+	 */
+	private static boolean drawLowRes(VertexBuffer vb, Matrix4f mv, ShaderProgram p, float scale) {
+		net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+		net.minecraft.client.gl.Framebuffer main = mc.getFramebuffer();
+		try {
+			int w = Math.max(96, Math.round(main.textureWidth * scale));
+			int h = Math.max(54, Math.round(main.textureHeight * scale));
+			boolean mac = net.minecraft.client.MinecraftClient.IS_SYSTEM_MAC;
+			if (fbo == null) {
+				fbo = new net.minecraft.client.gl.SimpleFramebuffer(w, h, false, mac);
+				fbo.setClearColor(0f, 0f, 0f, 0f);
+				fw = w;
+				fh = h;
+				fbo.setTexFilter(org.lwjgl.opengl.GL11.GL_LINEAR);
+			} else if (w != fw || h != fh) {
+				fbo.resize(w, h, mac);
+				fbo.setClearColor(0f, 0f, 0f, 0f);
+				fw = w;
+				fh = h;
+				fbo.setTexFilter(org.lwjgl.opengl.GL11.GL_LINEAR);
+			}
+			fbo.clear(mac);
+			fbo.beginWrite(true);
+			RenderSystem.disableBlend();
+			vb.bind();
+			vb.draw(mv, RenderSystem.getProjectionMatrix(), p);
+			VertexBuffer.unbind();
+			main.beginWrite(true);
+
+			Matrix4f savedProj = new Matrix4f(RenderSystem.getProjectionMatrix());
+			net.minecraft.client.util.math.MatrixStack mvs = RenderSystem.getModelViewStack();
+			net.minecraft.client.util.VertexSorter sorter = RenderSystem.getVertexSorting();
+			RenderSystem.setProjectionMatrix(new Matrix4f(), sorter);
+			mvs.push();
+			try {
+				mvs.loadIdentity();
+				RenderSystem.applyModelViewMatrix();
+			RenderSystem.setShader(net.minecraft.client.render.GameRenderer::getPositionTexProgram);
+			RenderSystem.setShaderTexture(0, fbo.getColorAttachment());
+			RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+			RenderSystem.enableBlend();
+			RenderSystem.defaultBlendFunc();
+			BufferBuilder bb = Tessellator.getInstance().getBuffer();
+			bb.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+			bb.vertex(-1f, -1f, 0f).texture(0f, 0f).next();
+			bb.vertex(1f, -1f, 0f).texture(1f, 0f).next();
+			bb.vertex(1f, 1f, 0f).texture(1f, 1f).next();
+			bb.vertex(-1f, 1f, 0f).texture(0f, 1f).next();
+			BufferRenderer.drawWithGlobalProgram(bb.end());
+			} finally {
+				mvs.pop();
+				RenderSystem.applyModelViewMatrix();
+				RenderSystem.setProjectionMatrix(savedProj, sorter);
+			}
+			return true;
+		} catch (Throwable t) {
+			fboFailed = true;
+			FpsBoostInit.LOGGER.warn("Sky shader: буфер низкого разрешения не работает, рисуем напрямую", t);
+			try {
+				main.beginWrite(true);
+			} catch (Throwable ignored) {
+				// ничего
+			}
 			return false;
 		}
 	}

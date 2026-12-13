@@ -23,7 +23,7 @@ public final class ModuleCategory {
 				"Totem Counter", "Health Indicator", "Smooth Animations", "Durability Warning", "Server IP", "Notifications", "Custom Chat",
 				"Smooth Chat", "Item Highlight", "Own Nametag");
 		put(VIS, "Hand Shader", "Hand Offset", "Crosshair", "Motion Blur", "Aspect Ratio", "Saturation", "Lower Fire", "NoHurtCam",
-				"Block Outline", "Totem Animation", "Swing Animation", "Death Screen", "Hitcolor");
+				"Block Outline", "Enchant Glint", "Totem Animation", "Swing Animation", "Death Screen", "Hitcolor");
 		put(COMBAT, "Hit Sounds", "Hitboxes", "Damage Particles", "Kill Effect", "TargetESP");
 		put(WORLD, "Weather", "Sky", "Time Changer", "Fog", "Fullbright");
 		put(COSM, "Cosmetic Style", "Wings", "Backpack", "Hat", "Mask", "Pet", "Capes", "Custom Skin", "Emotes", "Trail", "Aura", "Jump Effect", "FakePlayer");
