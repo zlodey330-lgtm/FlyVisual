@@ -16,8 +16,8 @@ import java.util.Random;
  * Все анимации считаются от времени и рисуются обычными прямоугольниками, текстуры не нужны.
  */
 public final class MenuStyles {
-	public static final int COUNT = 8;
-	public static final String[] NAMES = {"Классика", "Blood", "Sakura", "Abyss", "Aurora", "Royal", "Galaxy", "Новый год"};
+	public static final int COUNT = 7;
+	public static final String[] NAMES = {"Классика", "Blood", "Sakura", "Abyss", "Aurora", "Royal", "Galaxy"};
 	public static final String[] DESCRIPTIONS = {
 			"Классика: прежнее оформление меню, цвета берутся из «Тема меню» и выбранного цвета",
 			"Blood: тёмный багрянец, мягкий пульс, капли и глаз в углу, который следит за курсором",
@@ -25,8 +25,7 @@ public final class MenuStyles {
 			"Abyss: глубокое море, пузыри, лучи света и медуза",
 			"Aurora: северное сияние, колышущиеся полотнища света, звёзды и снежинки",
 			"Royal: чёрное с золотом, лучи света, узор ромбов, золотая пыль и блики на рамке",
-			"Galaxy: звёзды трёх слоёв глубины, Млечный путь, планеты с луной и кометы",
-			"Новый год: ночной снегопад, ёлки, гирлянда, шапочки Деда Мороза на плитках и снег на краях"
+			"Galaxy: звёзды трёх слоёв глубины, Млечный путь, планеты с луной и кометы"
 	};
 
 	private static final int CLASSIC = 0;
@@ -36,7 +35,6 @@ public final class MenuStyles {
 	private static final int AURORA = 4;
 	private static final int ROYAL = 5;
 	private static final int GALAXY = 6;
-	private static final int WINTER = 7;
 
 	// Поля палитры
 	private static final int P_PANEL = 0;
@@ -71,7 +69,6 @@ public final class MenuStyles {
 		set(AURORA, 0xF006101A, 0xFF0C1A28, 0xFF14293D, 0xFF081420, 0xFF244155, 0xFF4DFFC3, 0xFFE9FFF8, 0xFF8FB6B0, 0xB0020A14, 0x444DFFC3, 0xFF0F2433, 0xFF173449, 0xFF7FA49E, 0x99030B14, 0xFFA77BFF);
 		set(ROYAL, 0xF00C0A08, 0xFF17130D, 0xFF2A2214, 0xFF110E0A, 0xFF4A4030, 0xFFE8B84A, 0xFFFFF4DC, 0xFFB8A682, 0xB0100C04, 0x44E8B84A, 0xFF241C0E, 0xFF3A2D14, 0xFFA8977A, 0x99080604, 0xFFFFE08A);
 		set(GALAXY, 0xF0070A1C, 0xFF0E1331, 0xFF192153, 0xFF0A0E29, 0xFF2C3567, 0xFF8E9BFF, 0xFFEBEFFF, 0xFF9CA5D8, 0xB0020410, 0x448E9BFF, 0xFF141A40, 0xFF1F2858, 0xFF8E97CA, 0x99050818, 0xFFC58CFF);
-		set(WINTER, 0xF00A1428, 0xFF14233E, 0xFF1D3358, 0xFF0E1A33, 0xFF34496B, 0xFF7FD8FF, 0xFFF2F8FF, 0xFF9DB6D4, 0xB0050C1E, 0x447FD8FF, 0xFF182B4A, 0xFF243E68, 0xFF86A0C2, 0x99040A18, 0xFFFF6470);
 		// Классика и стартовое состояние
 		fillClassic();
 		w[CLASSIC] = 1.0f;
@@ -196,7 +193,6 @@ public final class MenuStyles {
 	private static final int STAR = 120;
 	private static final int SNOW = 70;
 	private static final int GOLD = 80;
-	private static final int FL = 120;
 
 	private static final float[] petX = new float[PET];
 	private static final float[] petY = new float[PET];
@@ -235,12 +231,6 @@ public final class MenuStyles {
 	private static final float[] gdS = new float[GOLD];
 	private static final float[] gdV = new float[GOLD];
 	private static final float[] gdPh = new float[GOLD];
-
-	private static final float[] flX = new float[FL];
-	private static final float[] flY = new float[FL];
-	private static final float[] flS = new float[FL];
-	private static final float[] flV = new float[FL];
-	private static final float[] flPh = new float[FL];
 
 	private static float cmX;
 	private static float cmY;
@@ -291,14 +281,6 @@ public final class MenuStyles {
 			snS[i] = R.nextFloat() < 0.2f ? 2.0f : 1.0f;
 			snV[i] = 0.018f + R.nextFloat() * 0.04f;
 			snPh[i] = R.nextFloat() * 6.28f;
-		}
-		for (int i = 0; i < FL; i++) {
-			flX[i] = R.nextFloat();
-			flY[i] = R.nextFloat();
-			int layer = i % 3;
-			flS[i] = 1.0f + layer;
-			flV[i] = 0.025f + layer * 0.03f + R.nextFloat() * 0.02f;
-			flPh[i] = R.nextFloat() * 6.28f;
 		}
 		for (int i = 0; i < GOLD; i++) {
 			gdX[i] = R.nextFloat();
@@ -505,18 +487,7 @@ public final class MenuStyles {
 				}
 			}
 		}
-		if (w[WINTER] > 0.0f) {
-			for (int i = 0; i < FL; i++) {
-				flY[i] += flV[i] * dt;
-				flX[i] += (float) Math.sin(t * 0.7f + flPh[i]) * (0.006f + 0.004f * (i % 3)) * dt - 0.004f * dt;
-				if (flY[i] > 1.03f) {
-					flY[i] = -0.03f;
-					flX[i] = R.nextFloat();
-				}
-				if (flX[i] < -0.03f) flX[i] += 1.06f;
-			}
-		}
-		if (w[GALAXY] > 0.0f || w[AURORA] > 0.0f || w[WINTER] > 0.0f) {
+		if (w[GALAXY] > 0.0f || w[AURORA] > 0.0f) {
 			for (int i = 0; i < STAR; i++) {
 				// три слоя глубины: дальние звёзды плывут медленнее, ближние быстрее
 				float depth = 0.45f + (i % 3) * 0.4f;
@@ -650,7 +621,6 @@ public final class MenuStyles {
 				case AURORA -> bgAurora(sw, sh, aw);
 				case ROYAL -> bgRoyal(sw, sh, aw);
 				case GALAXY -> bgGalaxy(sw, sh, aw);
-				case WINTER -> bgWinter(sw, sh, aw);
 				default -> {
 				}
 			}
@@ -819,219 +789,6 @@ public final class MenuStyles {
 				quad(x, y, 1.0f, 5.0f, 0.0f, ca(c, a * 0.4f));
 			}
 		}
-	}
-
-	// ---------- Новый год ----------
-
-	private static final int SNOW_W = 0xFFF4F8FF;
-
-	/** Шапка Деда Мороза: основание в (cx, cy), размер s, наклон rot. kind 0 и 1 красные, 2 зелёная (эльф). */
-	private static void hat(float cx, float cy, float s, float rot, int kind, float a) {
-		int body = kind == 2 ? 0xFF2FA862 : 0xFFD8323C;
-		int shade = kind == 2 ? 0xFF1D6E3F : 0xFF9E1F2B;
-		float cs = (float) Math.cos(rot);
-		float sn = (float) Math.sin(rot);
-		// локальные точки (в долях s), поворот вокруг основания
-		float[][] pts = {
-				{-0.50f, 0.0f}, {0.50f, 0.0f}, {-0.10f, -1.0f}, {0.32f, -0.80f}, {0.72f, -0.44f}
-		};
-		float[] X = new float[pts.length];
-		float[] Y = new float[pts.length];
-		for (int i = 0; i < pts.length; i++) {
-			float lx = pts[i][0] * s;
-			float ly = pts[i][1] * s;
-			X[i] = cx + lx * cs - ly * sn;
-			Y[i] = cy + lx * sn + ly * cs;
-		}
-		int cb = ca(body, a);
-		int cd = ca(shade, a);
-		G.tri(X[0], Y[0], cb, X[1], Y[1], cb, X[2], Y[2], cb);
-		G.tri(X[2], Y[2], cb, X[1], Y[1], cb, X[3], Y[3], cb);
-		G.tri(X[2], Y[2], cb, X[3], Y[3], cb, X[4], Y[4], cb);
-		// тень на одной стороне
-		G.tri(X[0], Y[0], cd, X[2], Y[2], cd, (X[0] + X[2]) * 0.5f + 0.1f * s, (Y[0] + Y[2]) * 0.5f, cd);
-		// меховая оторочка и помпон
-		int cw = ca(SNOW_W, a);
-		G.box(cx, cy + 0.04f * s, s * 1.12f, s * 0.26f, rot, cw);
-		G.disc(cx - cs * s * 0.56f, cy - sn * s * 0.56f + 0.04f * s, s * 0.13f, cw);
-		G.disc(cx + cs * s * 0.56f, cy + sn * s * 0.56f + 0.04f * s, s * 0.13f, cw);
-		G.box(cx, cy + 0.12f * s, s * 1.0f, s * 0.06f, rot, ca(0xFFC8D8EE, a * 0.8f));
-		G.disc(X[4], Y[4], s * 0.15f, cw);
-	}
-
-	/** Остролист: два листа и три красные ягоды. */
-	private static void holly(float cx, float cy, float a) {
-		int leaf = ca(0xFF2E9E5B, a);
-		int leafD = ca(0xFF1D6E3F, a);
-		G.box(cx - 5.0f, cy - 2.0f, 11.0f, 4.5f, -0.5f, leaf);
-		G.box(cx + 5.0f, cy - 2.0f, 11.0f, 4.5f, 0.5f, leafD);
-		G.box(cx, cy - 3.5f, 9.0f, 4.0f, 0.0f, leaf);
-		int berry = ca(0xFFE0323C, a);
-		G.disc(cx - 2.0f, cy - 3.0f, 2.1f, berry);
-		G.disc(cx + 2.0f, cy - 2.5f, 2.1f, berry);
-		G.disc(cx, cy - 5.5f, 2.1f, berry);
-		G.disc(cx - 2.6f, cy - 3.6f, 0.7f, ca(0xFFFFFFFF, a * 0.8f));
-	}
-
-	/** Снег на верхней кромке плитки и шапочка в правом верхнем углу. Вызывается из отрисовки плиток. */
-	static void tileDecor(MenuGfx g, int idx, float tx, float ty, float tw, float th, float a) {
-		float aw = a * w[WINTER];
-		if (aw < 0.02f) return;
-		float[] m = TM[WINTER];
-		g.setTint(m);
-		// сугроб вдоль верхней грани: горбики разной высоты
-		int cw = ca(SNOW_W, aw * 0.95f);
-		g.rect(tx + 4.0f, ty - 0.5f, tx + tw - 4.0f, ty + 1.5f, cw);
-		float xEnd = tx + tw - 22.0f;
-		int k = 0;
-		for (float x = tx + 4.0f; x < xEnd; x += 4.6f, k++) {
-			float hh = 1.6f + 1.9f * h01(idx * 37 + k * 11 + 5);
-			g.halfDisc(x + 2.3f, ty + 1.0f, hh, cw);
-		}
-		// блёстки на снегу
-		float sp = 0.5f + 0.5f * (float) Math.sin(t * 2.4f + idx * 1.7f);
-		if (sp > 0.7f) {
-			float sx = tx + 8.0f + (tw - 36.0f) * h01(idx * 13 + 2);
-			g.rect(sx - 2.0f, ty - 2.5f, sx + 2.0f, ty - 2.0f, ca(0xFFFFFFFF, aw * sp));
-			g.rect(sx - 0.5f, ty - 4.0f, sx + 0.5f, ty - 0.5f, ca(0xFFFFFFFF, aw * sp * 0.8f));
-		}
-		// шапочка: три вида (красная, красная, зелёная), чуть покачивается
-		int kind = idx % 3;
-		float sway = 0.05f * (float) Math.sin(t * 1.3f + idx * 0.9f);
-		hat(tx + tw - 9.0f, ty + 1.5f, 15.0f, 0.22f + sway, kind, aw);
-		g.setTint(null);
-	}
-
-	private static void winterBorder(int l, int top, int r, int b, float aw) {
-		outline(l, top, r, b, ca(0xFF9FDFFF, aw * 0.38f));
-		// гирлянда: провод по верхней кромке, лампочки мерцают
-		int wire = ca(0xFF123A2A, aw * 0.9f);
-		float prevX = l + 6.0f;
-		float prevY = top + 1.0f;
-		int idx = 0;
-		int[] cols = {0xFFFF4D5E, 0xFFFFD35A, 0xFF5BE38E, 0xFF5BB8FF};
-		for (float x = l + 20.0f; x <= r - 10.0f; x += 14.0f, idx++) {
-			float sag = 1.8f + 1.2f * (float) Math.sin(idx * 1.3f);
-			float cy = top + 2.0f + sag;
-			G.line(prevX, prevY, x, cy, 1.0f, wire, wire);
-			float tw = 0.55f + 0.45f * (float) Math.sin(t * 2.6f + idx * 1.7f);
-			int c = cols[idx & 3];
-			glow(x, cy + 2.0f, 6.0f, c, aw * 0.45f * tw);
-			quad(x, cy + 1.5f, 2.6f, 3.4f, 0.0f, ca(c, aw * (0.55f + 0.45f * tw)));
-			quad(x, cy - 0.8f, 1.6f, 1.2f, 0.0f, ca(0xFF2A2A2A, aw));
-			prevX = x;
-			prevY = cy;
-		}
-		// сугроб поверх: плавная белая линия с неровностями
-		float step = 4.0f;
-		float px = l;
-		float ph = 1.0f;
-		for (float x = l + step; x <= r + 0.1f; x += step) {
-			float hgt = 2.4f + 1.8f * (float) Math.sin(x * 0.07f) + 1.2f * (float) Math.sin(x * 0.19f + 1.3f);
-			hgt = Math.max(0.8f, hgt);
-			int cw = ca(SNOW_W, aw * 0.95f);
-			int cf = ca(0xFFB8D8F5, aw * 0.0f);
-			G.quadC(px, top - ph, cw, x, top - hgt, cw, x, top + 1.5f, cw, px, top + 1.5f, cw);
-			G.quadC(px, top + 1.5f, ca(0xFFB8D8F5, aw * 0.5f), x, top + 1.5f, ca(0xFFB8D8F5, aw * 0.5f), x, top + 4.0f, cf, px, top + 4.0f, cf);
-			px = x;
-			ph = hgt;
-		}
-		// снег на нижней кромке тоньше
-		G.rect(l + 6, b - 1, r - 6, b, ca(SNOW_W, aw * 0.35f));
-		// кромка искрится
-		float sp = ((t * 0.35f) % 1.0f);
-		G.gradH(l + sp * (r - l) - 30.0f, top - 1, l + sp * (r - l), top + 1, 0x00FFFFFF, ca(0xFFFFFFFF, aw * 0.9f));
-	}
-
-	private static void tree(float x, float baseY, float h, float a, int seed, boolean lights, int dark, int snow) {
-		float wdt = h * 0.55f;
-		int cd = ca(dark, a);
-		G.rect(x - h * 0.04f, baseY - h * 0.10f, x + h * 0.04f, baseY, ca(0xFF2A1A12, a));
-		for (int k = 0; k < 3; k++) {
-			float y0 = baseY - h * (0.08f + 0.26f * k);
-			float y1 = baseY - h * (0.38f + 0.26f * k) - (k == 2 ? h * 0.12f : 0.0f);
-			float ww = wdt * (1.0f - 0.27f * k) * 0.5f;
-			G.tri(x - ww, y0, cd, x + ww, y0, cd, x, y1, cd);
-			// снег на ветвях: светлая половина и шапка
-			G.tri(x - ww * 0.55f, y0 - (y0 - y1) * 0.42f, ca(snow, a * 0.55f), x + ww * 0.55f, y0 - (y0 - y1) * 0.42f, ca(snow, a * 0.55f), x, y1, ca(snow, a * 0.85f));
-		}
-		if (lights) {
-			int[] cols = {0xFFFF4D5E, 0xFFFFD35A, 0xFF5BE38E, 0xFF5BB8FF};
-			for (int i = 0; i < 7; i++) {
-				float u = (i + 0.5f) / 7.0f;
-				float ly = baseY - h * (0.12f + 0.78f * u);
-				float lx = x + (float) Math.sin(i * 2.1f + seed) * wdt * 0.5f * (1.0f - u);
-				float tw = 0.5f + 0.5f * (float) Math.sin(t * 2.2f + i * 1.9f + seed);
-				int c = cols[(i + seed) & 3];
-				glow(lx, ly, 5.0f, c, a * 0.5f * tw);
-				quad(lx, ly, 1.8f, 1.8f, 0.0f, ca(c, a * (0.6f + 0.4f * tw)));
-			}
-		}
-		// звезда на верхушке
-		float topY = baseY - h * 1.02f;
-		float tw = 0.7f + 0.3f * (float) Math.sin(t * 3.0f + seed);
-		glow(x, topY, 7.0f, 0xFFFFE08A, a * 0.6f * tw);
-		quad(x, topY, 3.2f, 3.2f, 0.7854f, ca(0xFFFFE08A, a));
-		quad(x, topY, 6.0f, 1.0f, 0.0f, ca(0xFFFFF4C8, a * 0.8f));
-		quad(x, topY, 1.0f, 6.0f, 0.0f, ca(0xFFFFF4C8, a * 0.8f));
-	}
-
-	private static void bgWinter(int sw, int sh, float a) {
-		G.gradV(0, 0, sw, sh, ca(0x50102464, a), ca(0x70081030, a));
-		stars(0, 0, sw, (int) (sh * 0.62f), a * 0.7f, liteN(80));
-		// зелёное сияние высоко над горизонтом, еле заметное
-		if (!lite) auroraRibbons(0, 0, sw, sh * 0.8f, a * 0.30f, 1, 10.0f);
-		// луна
-		float mx = sw * 0.80f;
-		float my = sh * 0.17f;
-		float mr = Math.max(7.0f, sh * 0.055f);
-		glow(mx, my, mr * 4.0f, 0xFFBFD8FF, a * 0.22f);
-		G.fan(mx, my, mr, 0.0f, 6.2831855f, ca(0xFFF2F6FF, a * 0.95f), ca(0xFFD0DCF4, a * 0.9f));
-		disc(mx - mr * 0.3f, my - mr * 0.2f, mr * 0.22f, ca(0xFFB8C6E4, a * 0.5f));
-		disc(mx + mr * 0.35f, my + mr * 0.3f, mr * 0.16f, ca(0xFFB8C6E4, a * 0.45f));
-		// дальние холмы и ёлки
-		float baseFar = sh * 0.80f;
-		hills(sw, sh, baseFar, 0.020f, 0.9f, 0xFF1C3566, 0xFF0F1D44, a * 0.95f, 0.017f);
-		int ntrees = lite ? 6 : 9;
-		for (int i = 0; i < ntrees; i++) {
-			float x = sw * ((i + 0.5f) / ntrees) + (h01(i * 17 + 1) - 0.5f) * sw * 0.05f;
-			float hh = sh * (0.11f + 0.06f * h01(i * 5 + 2));
-			float by = baseFar + sh * 0.012f * (float) Math.sin(x * 0.017f + 0.9f) + 3.0f;
-			tree(x, by, hh, a * 0.95f, i, !lite && (i % 2 == 0), 0xFF0C2438, 0xFFB8D4EE);
-		}
-		// ближний снег
-		float baseNear = sh * 0.91f;
-		hills(sw, sh, baseNear, 0.028f, 1.7f, 0xFFDCEAFB, 0xFFA8C4E8, a * 0.95f, 0.021f);
-		// снегопад: три слоя глубины
-		for (int i = 0, n = liteN(FL); i < n; i++) {
-			float x = (((flX[i] % 1.0f) + 1.0f) % 1.0f) * sw;
-			float y = flY[i] * sh;
-			float sz = flS[i];
-			float tw = 0.6f + 0.4f * (float) Math.sin(t * 1.5f + flPh[i] * 2.0f);
-			if (sz > 2.5f) {
-				glow(x, y, 3.2f, 0xFFFFFFFF, a * 0.30f);
-				quad(x, y, 2.4f, 2.4f, 0.7854f, ca(0xFFFFFFFF, a * (0.55f + 0.4f * tw)));
-			} else {
-				quad(x, y, sz, sz, 0.0f, ca(0xFFE8F2FF, a * (0.3f + 0.5f * tw) * (sz > 1.5f ? 1.0f : 0.8f)));
-			}
-		}
-	}
-
-	/** Снежные холмы: плавный верхний край, вертикальный градиент вниз. */
-	private static void hills(int sw, int sh, float base, float amp, float ph, int top, int bot, float a, float freq) {
-		float step = lite ? 12.0f : 6.0f;
-		float px = 0.0f;
-		float py = hillY(0.0f, base, sh * amp, ph, freq);
-		for (float x = step; x <= sw + step; x += step) {
-			float y = hillY(x, base, sh * amp, ph, freq);
-			G.quadC(px, py, ca(top, a), x, y, ca(top, a), x, sh, ca(bot, a), px, sh, ca(bot, a));
-			px = x;
-			py = y;
-		}
-	}
-
-	private static float hillY(float x, float base, float amp, float ph, float freq) {
-		return base + amp * ((float) Math.sin(x * freq + ph) + 0.5f * (float) Math.sin(x * freq * 2.3f + ph * 1.7f));
 	}
 
 	// ---------- Royal ----------
@@ -1274,16 +1031,6 @@ public final class MenuStyles {
 						quad(gx, gy, gdS[j], gdS[j], 0.0f, ca(0xFFE8B84A, aw * (0.15f + 0.45f * tw * tw)));
 					}
 				}
-				case WINTER -> {
-					G.gradV(l, top, r, top + 46, ca(0x407FD8FF, aw), 0x00000000);
-					G.gradV(l, b - 40, r, b, 0x00000000, ca(0x38E8F4FF, aw));
-					for (int j = 0, n = liteN(46); j < n; j++) {
-						float fx = l + (((flX[j] % 1.0f) + 1.0f) % 1.0f) * pw;
-						float fy = top + flY[j] * ph;
-						float tw = 0.55f + 0.45f * (float) Math.sin(t * 2.0f + flPh[j] * 3.0f);
-						quad(fx, fy, flS[j] > 2.5f ? 2.0f : 1.0f, flS[j] > 2.5f ? 2.0f : 1.0f, 0.0f, ca(0xFFFFFFFF, aw * (0.25f + 0.5f * tw)));
-					}
-				}
 				case GALAXY -> {
 					glow(l + pw * 0.8f, top + ph * 0.3f, ph * 0.55f, 0xFF6A5CFF, aw * 0.22f);
 					glow(l + pw * 0.2f, top + ph * 0.85f, ph * 0.5f, 0xFFC03CFF, aw * 0.18f);
@@ -1433,7 +1180,6 @@ public final class MenuStyles {
 					G.gradH(Math.round(hx2) - 10, b - 2, Math.round(hx2), b, 0x00FFF0C8, ca(0xFFFFF0C8, aw * 0.8f));
 					G.gradH(Math.round(hx2), b - 2, Math.round(hx2) + 36, b, ca(0xFFFFF0C8, aw * 0.8f), 0x00FFF0C8);
 				}
-				case WINTER -> winterBorder(l, top, r, b, aw);
 				case GALAXY -> {
 					outline(l, top, r, b, ca(0xFF8E9BFF, aw * 0.35f));
 					float per = 2.0f * ((r - l) + (b - top));
@@ -1481,13 +1227,6 @@ public final class MenuStyles {
 			G.setTint(TM[SAKURA]);
 			drawBranch(r, top, aw);
 			petals((int) (screenWidth()), (int) screenH, aw, PET - 8, PET);
-		}
-		aw = a * w[WINTER];
-		if (aw >= 0.01f) {
-			G.setTint(TM[WINTER]);
-			hat(r - 18.0f, top + 1.0f, 34.0f, 0.26f, 0, aw);
-			holly(l + 16.0f, b + 1.0f, aw);
-			holly(r - 20.0f, b + 1.0f, aw);
 		}
 		G.setTint(null);
 		G.flush();
