@@ -239,7 +239,7 @@ public final class SkyShader {
 
 			Matrix4f savedProj = new Matrix4f(RenderSystem.getProjectionMatrix());
 			net.minecraft.client.util.math.MatrixStack mvs = RenderSystem.getModelViewStack();
-			net.minecraft.client.util.VertexSorter sorter = RenderSystem.getVertexSorting();
+			var sorter = RenderSystem.getVertexSorting();
 			RenderSystem.setProjectionMatrix(new Matrix4f(), sorter);
 			mvs.push();
 			try {
