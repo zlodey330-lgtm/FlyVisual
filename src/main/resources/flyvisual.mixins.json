@@ -70,7 +70,11 @@
 		"SourceAudioMixin",
 		"StaticSoundAudioMixin",
 		"WorldWeatherMixin",
-		"BiomeColorsMixin"
+		"BiomeColorsMixin",
+		"SmoothSetScreenMixin",
+		"SmoothPlayerListMixin",
+		"SmoothHandledScreenMixin",
+		"SmoothEntryListMixin"
   ],
   "injectors": {
     "defaultRequire": 0

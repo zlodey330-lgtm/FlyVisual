@@ -23,7 +23,7 @@ import com.flyvisual.module.impl.CoordinatesModule;
 import com.flyvisual.module.impl.DamageParticlesModule;
 import com.flyvisual.module.impl.OptimizationModule;
 import com.flyvisual.module.impl.SmoothChatModule;
-import com.flyvisual.module.impl.HotbarModule;
+import com.flyvisual.module.impl.SmoothAnimationsModule;
 import com.flyvisual.module.impl.HatModule;
 import com.flyvisual.module.impl.BackpackModule;
 import com.flyvisual.module.impl.MaskModule;
@@ -83,7 +83,7 @@ public final class ModuleManager {
 	private static DamageParticlesModule damageParticles;
 	private static OptimizationModule optimization;
 	private static SmoothChatModule smoothChat;
-	private static HotbarModule hotbar;
+	private static SmoothAnimationsModule smoothAnims;
 	private static NotificationsModule notifications;
 	private static MenuThemeModule menuTheme;
 	private static PauseScreenModule pauseScreen;
@@ -122,7 +122,7 @@ public final class ModuleManager {
 		damageParticles = new DamageParticlesModule();
 		optimization = new OptimizationModule();
 		smoothChat = new SmoothChatModule();
-		hotbar = new HotbarModule();
+		smoothAnims = new SmoothAnimationsModule();
 		notifications = new NotificationsModule();
 		motionBlur = new MotionBlurModule();
 		menuCursor = new MenuCursorModule();
@@ -162,7 +162,7 @@ public final class ModuleManager {
 		MODULES.add(notifications);
 		MODULES.add(new HitSoundsModule());
 		MODULES.add(smoothChat);
-		MODULES.add(hotbar);
+		MODULES.add(smoothAnims);
 		MODULES.add(new TotemCounterModule());
 		MODULES.add(new HatModule());
 		MODULES.add(new com.flyvisual.module.impl.CosmeticStyleModule());
@@ -294,8 +294,8 @@ public final class ModuleManager {
 		return notifications;
 	}
 
-	public static HotbarModule hotbar() {
-		return hotbar;
+	public static SmoothAnimationsModule smoothAnims() {
+		return smoothAnims;
 	}
 
 	public static void clearCaches() {

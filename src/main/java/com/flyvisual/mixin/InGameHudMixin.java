@@ -2,7 +2,7 @@ package com.flyvisual.mixin;
 
 import com.flyvisual.module.ModuleManager;
 import com.flyvisual.module.impl.CrosshairModule;
-import com.flyvisual.module.impl.HotbarModule;
+import com.flyvisual.module.impl.SmoothAnimationsModule;
 import com.flyvisual.module.impl.PotionHudModule;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.InGameHud;
@@ -26,8 +26,8 @@ public class InGameHudMixin {
 	/** Hotbar: когда включён наш хотбар, ванильный не рисуем. */
 	@Inject(method = "renderHotbar", at = @At("HEAD"), cancellable = true)
 	private void flyvisual$hideVanillaHotbar(CallbackInfo ci) {
-		HotbarModule hotbar = ModuleManager.hotbar();
-		if (hotbar != null && hotbar.replacesVanilla()) {
+		SmoothAnimationsModule hotbar = ModuleManager.smoothAnims();
+		if (hotbar != null && hotbar.replacesHotbar()) {
 			ci.cancel();
 		}
 	}

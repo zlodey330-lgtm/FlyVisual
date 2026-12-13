@@ -25,6 +25,7 @@ public class FlyVisualClient implements ClientModInitializer {
 		ModuleManager.init();
 		com.flyvisual.util.GreenGrassPack.register();
 		com.flyvisual.util.SkyShader.register();
+		com.flyvisual.util.SmoothUi.register();
 
 		menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.flyvisual.menu",
@@ -40,6 +41,8 @@ public class FlyVisualClient implements ClientModInitializer {
 				}
 			}
 			ModuleManager.tick(client);
+			com.flyvisual.util.KeyPersist.tick(client);
+			com.flyvisual.util.SmoothUi.tick(client);
 		});
 
 		HudRenderCallback.EVENT.register((ctx, tickDelta) -> {
@@ -48,8 +51,12 @@ public class FlyVisualClient implements ClientModInitializer {
 
 			ModuleManager.renderHud(ctx, tickDelta);
 			Notifications.render(ctx);
+			com.flyvisual.util.SmoothUi.hudFrame(mc, ctx);
 		});
 
-		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ModuleManager.shutdown());
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+			com.flyvisual.util.KeyPersist.flush(client);
+			ModuleManager.shutdown();
+		});
 	}
 }

@@ -20,7 +20,7 @@ public final class ModuleCategory {
 
 	static {
 		put(HUD, "Watermark", "FPS", "Ping", "Coordinates", "Keybinds", "Armor HUD", "Potion Status", "TargetHUD", "Kill Feed",
-				"Totem Counter", "Health Indicator", "Hotbar", "Durability Warning", "Server IP", "Notifications", "Custom Chat",
+				"Totem Counter", "Health Indicator", "Smooth Animations", "Durability Warning", "Server IP", "Notifications", "Custom Chat",
 				"Smooth Chat", "Item Highlight", "Own Nametag");
 		put(VIS, "Hand Shader", "Hand Offset", "Crosshair", "Motion Blur", "Aspect Ratio", "Saturation", "Lower Fire", "NoHurtCam",
 				"Block Outline", "Totem Animation", "Swing Animation", "Death Screen", "Hitcolor");
