@@ -11,5 +11,8 @@
   "key.flyvisual.macro6": "Макрос 6",
   "key.flyvisual.macro7": "Макрос 7",
   "key.flyvisual.macro8": "Макрос 8",
-  "key.flyvisual.emotes": "Меню эмоций"
+  "key.flyvisual.emotes": "Меню эмоций",
+  "key.flyvisual.record": "Запись: старт / стоп",
+  "key.flyvisual.fpsmenu": "FPS Boost: меню",
+  "key.flyvisual.fpsclean": "FPS Boost: очистить память"
 }

@@ -36,7 +36,7 @@ public class RecordingModule extends Module {
 	private static final int[] FPS_VALUES = {24, 30, 48, 60, 90, 120, 144};
 
 	private final KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-			"Запись: старт / стоп",
+			"key.flyvisual.record",
 			InputUtil.Type.KEYSYM,
 			GLFW.GLFW_KEY_F9,
 			"category.flyvisual"

@@ -27,10 +27,10 @@ public final class FpsBoostInit {
 			LOGGER.warn("FPS Boost: не удалось загрузить настройки", e);
 		}
 		try {
-			openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("FPS Boost: меню",
-					InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "FlyVisual"));
-			cleanMemoryKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("FPS Boost: очистить память",
-					InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "FlyVisual"));
+			openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.flyvisual.fpsmenu",
+					InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.flyvisual"));
+			cleanMemoryKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.flyvisual.fpsclean",
+					InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "category.flyvisual"));
 			ClientTickEvents.END_CLIENT_TICK.register(client -> {
 				try {
 					FpsExtra.tick(client);

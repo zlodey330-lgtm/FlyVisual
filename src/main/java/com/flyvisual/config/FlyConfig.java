@@ -80,11 +80,27 @@ public class FlyConfig {
 	/** Предметы для подсветки выпавших предметов (id), пусто = все. */
 	public java.util.List<String> highlightItems = new java.util.ArrayList<>();
 
+	/** Внешний вид окна «Конфиги»: прозрачность панели, затемнение фона, скорость анимаций, размер, скругление. */
+	public float cfgOpacity = 0.96f;
+	public float cfgDim = 0.72f;
+	public float cfgAnimSpeed = 1.0f;
+	public float cfgScale = 1.0f;
+	public int cfgRadius = 8;
+	public boolean cfgAnim = true;
+	public boolean cfgCompact = false;
+	public boolean cfgDiff = true;
+	/** Акцент окна: -1 = цвет темы меню, иначе RGB. */
+	public int cfgAccent = -1;
+	/** Сортировка: 0 по имени, 1 по дате. */
+	public int cfgSort = 0;
+
 	/** Включён ли модуль: имя модуля -> состояние. */
 	public Map<String, Boolean> modules = new LinkedHashMap<>();
 
 	/** Позиции HUD-модулей: имя модуля -> [x, y]. */
 	public Map<String, int[]> positions = new LinkedHashMap<>();
+	/** Резервная копия назначенных клавиш (translationKey -> клавиша), на случай если options.txt их потеряет. */
+	public Map<String, String> keyBinds = new LinkedHashMap<>();
 
 	/** Числовые настройки: "Модуль.Настройка" -> значение. */
 	public Map<String, Double> settings = new LinkedHashMap<>();
@@ -111,6 +127,7 @@ public class FlyConfig {
 				if (loaded.highlightItems == null) loaded.highlightItems = new java.util.ArrayList<>();
 				if (loaded.handItems == null) loaded.handItems = new java.util.ArrayList<>();
 				if (loaded.positions == null) loaded.positions = new LinkedHashMap<>();
+				if (loaded.keyBinds == null) loaded.keyBinds = new LinkedHashMap<>();
 				if (loaded.settings == null) loaded.settings = new LinkedHashMap<>();
 				if (loaded.themeVersion < 2) {
 					loaded.accentColor = 0xB4B8BF;
@@ -123,9 +140,19 @@ public class FlyConfig {
 		}
 	}
 
-	public static void save() {
-		try (Writer writer = Files.newBufferedWriter(path())) {
-			GSON.toJson(instance, writer);
+	public static synchronized void save() {
+		// Через временный файл: сбой в середине записи не портит рабочий конфиг
+		Path file = path();
+		Path tmp = file.resolveSibling(file.getFileName().toString() + ".tmp");
+		try {
+			try (Writer writer = Files.newBufferedWriter(tmp)) {
+				GSON.toJson(instance, writer);
+			}
+			try {
+				Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+			} catch (java.nio.file.AtomicMoveNotSupportedException e) {
+				Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			}
 		} catch (Exception e) {
 			System.err.println("[FlyVisual] Не удалось сохранить конфиг: " + e);
 		}
