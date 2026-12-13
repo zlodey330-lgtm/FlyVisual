@@ -926,6 +926,7 @@ public class FlyMenuScreen extends Screen {
 				g.softBand(tx - 14 + (tw + 28) * p, 16.0f, y + 1, y + TILE_H - 1, 0xFFFFFF, 0.16f * alpha * extra, tx + 3, tx + tw - 3);
 			}
 
+			MenuStyles.tileDecor(g, i, tx, y, tw, TILE_H, alpha * extra);
 			text(ctx, tileTitle[i], tx + 8, y + 6, lerp(MenuStyles.textOff(), MenuStyles.text(), en));
 
 			// Переключатель
