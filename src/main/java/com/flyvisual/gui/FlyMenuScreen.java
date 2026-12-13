@@ -926,6 +926,7 @@ public class FlyMenuScreen extends Screen {
 				g.softBand(tx - 14 + (tw + 28) * p, 16.0f, y + 1, y + TILE_H - 1, 0xFFFFFF, 0.16f * alpha * extra, tx + 3, tx + tw - 3);
 			}
 
+			MenuStyles.tileDecor(g, i, tx, y, tw, TILE_H, alpha * extra);
 			text(ctx, tileTitle[i], tx + 8, y + 6, lerp(MenuStyles.textOff(), MenuStyles.text(), en));
 
 			// Переключатель
@@ -1304,7 +1305,7 @@ public class FlyMenuScreen extends Screen {
 		int fy = bottom() - FOOT + 2;
 		int chip = chipAt(mouseX, mouseY);
 		if (pickerOpen && inTintRow(mouseX, mouseY)) {
-			footText(ctx, "Красит все стили меню (Blood, Sakura, Abyss…) в выбранный цвет. Выключено: у стилей свои цвета",
+			footText(ctx, "Красит текущий стиль в выбранный цвет. При смене стиля цвет сбрасывается, и стиль возвращается к своей палитре",
 					right() - left() - 2 * PAD, left() + PAD, fy, MenuStyles.text());
 		} else if (chip >= 0) {
 			footText(ctx, MenuStyles.DESCRIPTIONS[chip], right() - left() - 2 * PAD, left() + PAD, fy, MenuStyles.text());
