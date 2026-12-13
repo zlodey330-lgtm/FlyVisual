@@ -444,6 +444,7 @@ public final class Lang {
 			Map.entry("Sky effects", "Звёзды, сияние, молнии"),
 			Map.entry("Sky detail", "Детализация неба"),
 			Map.entry("Sky resolution", "Разрешение неба"),
+			Map.entry("Sky shader", "Шейдер неба"),
 			Map.entry("Glint color", "Цвет блика"),
 			Map.entry("Glint brightness", "Яркость блика"),
 			Map.entry("Rainbow speed", "Скорость радуги"),

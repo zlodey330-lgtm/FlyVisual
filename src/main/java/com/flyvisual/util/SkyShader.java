@@ -123,7 +123,7 @@ public final class SkyShader {
 	/** Рисует небо в мире. Возвращает false, если шейдер недоступен (тогда работает запасное небо). */
 	public static boolean render(WorldRenderContext ctx, int mode, float intensity, float speed, float cloudAmount, float cloudSpeed,
 								 boolean bodies, boolean fx, int detail) {
-		if (!available()) return false;
+		if (!available() || !useShader.getAsBoolean()) return false;
 		ClientWorld world = ctx.world();
 		if (world == null || ctx.matrixStack() == null) return true;
 		if (world.getDimensionEffects().getSkyType() != DimensionEffects.SkyType.NORMAL) return true;
@@ -198,7 +198,10 @@ public final class SkyShader {
 		}
 	}
 
-	private static final float[] SCALES = {1.0f, 0.75f, 0.5f, 0.35f};
+	private static final float[] SCALES = {1.0f, 0.75f, 0.5f, 0.35f, 0.25f};
+
+	/** Включён ли шейдер неба (настройка «Шейдер неба»). Если нет, рисуется лёгкое небо без шейдера. */
+	public static java.util.function.BooleanSupplier useShader = () -> true;
 
 	/** Разрешение неба: 0 полное, 1 высокое (75%), 2 среднее (50%), 3 низкое (35%). */
 	public static void setResolution(int r) {
@@ -280,7 +283,7 @@ public final class SkyShader {
 
 	/** Превью режима в квадрате (x,y,s) на том же шейдере. Возвращает false, если шейдера нет. */
 	public static boolean preview(DrawContext d, int mode, int x, int y, int s, float t, float alpha) {
-		if (!available()) return false;
+		if (!available() || !useShader.getAsBoolean()) return false;
 		try {
 			SkyParams.In in = PIN;
 			in.t = t * 1.6f + 5f;
