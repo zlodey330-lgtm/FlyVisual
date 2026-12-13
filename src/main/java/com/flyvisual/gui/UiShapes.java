@@ -1,6 +1,9 @@
 package com.flyvisual.gui;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import org.joml.Matrix4f;
 
 /** Небольшие помощники для рисования: закруглённые прямоугольники и работа с цветом. */
 public final class UiShapes {
@@ -51,20 +54,32 @@ public final class UiShapes {
 			return;
 		}
 
-		// Середина без скруглений рисуется одним прямоугольником (быстрее, меньше вызовов)
+		// Все полосы пишутся в один буфер и уходят видеокарте одним вызовом (раньше каждая полоса была отдельным вызовом,
+		// из-за чего HUD с десятком плашек заметно ронял FPS)
+		Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+		VertexConsumer vc = ctx.getVertexConsumers().getBuffer(RenderLayer.getGui());
 		int midTop = r;
 		int midBottom = h - r;
 		if (midBottom > midTop) {
-			ctx.fill(x, y + midTop, x + w, y + midBottom, argb);
+			quad(vc, m, x, y + midTop, x + w, y + midBottom, argb);
 		}
 		int[] ins = insets(r);
 		for (int row = 0; row < r; row++) {
 			int inset = ins[row];
-			ctx.fill(x + inset, y + row, x + w - inset, y + row + 1, argb);
+			quad(vc, m, x + inset, y + row, x + w - inset, y + row + 1, argb);
 			int rowB = h - 1 - row;
 			if (rowB >= midTop && rowB != row) {
-				ctx.fill(x + inset, y + rowB, x + w - inset, y + rowB + 1, argb);
+				quad(vc, m, x + inset, y + rowB, x + w - inset, y + rowB + 1, argb);
 			}
 		}
+		ctx.draw();
+	}
+
+	private static void quad(VertexConsumer vc, Matrix4f m, float x1, float y1, float x2, float y2, int argb) {
+		if (x2 <= x1 || y2 <= y1) return;
+		vc.vertex(m, x1, y1, 0.0f).color(argb).next();
+		vc.vertex(m, x1, y2, 0.0f).color(argb).next();
+		vc.vertex(m, x2, y2, 0.0f).color(argb).next();
+		vc.vertex(m, x2, y1, 0.0f).color(argb).next();
 	}
 }

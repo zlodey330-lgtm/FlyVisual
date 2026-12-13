@@ -47,6 +47,12 @@ public class PotionHudModule extends HudModule {
 		float vis;
 		float row = -1f;
 		String name = "";
+		int timeSec = -2;
+		boolean timeShown;
+		String timeStr = "";
+		int lvl = -1;
+		String title = "";
+		boolean titleNames;
 	}
 
 	private final Map<StatusEffect, Entry> entries = new LinkedHashMap<>();
@@ -94,7 +100,7 @@ public class PotionHudModule extends HudModule {
 			int d = inst.getDuration();
 			if (d > e.dur || e.maxDur < d) e.maxDur = Math.max(d, 1);
 			e.dur = d;
-			e.name = type.getName().getString();
+			if (e.name.isEmpty()) e.name = type.getName().getString();
 		}
 		for (Iterator<Entry> it = entries.values().iterator(); it.hasNext(); ) {
 			Entry e = it.next();
@@ -125,16 +131,27 @@ public class PotionHudModule extends HudModule {
 			e.row = e.row < 0f || !anim ? target : e.row + (target - e.row) * Math.min(1f, dt * 10f);
 			float v = e.vis * e.vis * (3f - 2f * e.vis);
 
-			String level = e.amp > 0 ? roman(e.amp + 1) : "";
-			String title = showNames.getBool() ? e.name + (level.isEmpty() ? "" : " " + level) : level;
+			boolean names = showNames.getBool();
+			if (e.lvl != e.amp || e.titleNames != names) {
+				String level = e.amp > 0 ? roman(e.amp + 1) : "";
+				e.title = names ? e.name + (level.isEmpty() ? "" : " " + level) : level;
+				e.lvl = e.amp;
+				e.titleNames = names;
+			}
+			String title = e.title;
 			String time = "";
 			if (showTimer.getBool()) {
 				if (e.infinite) {
 					time = "∞";
 				} else {
 					int seconds = Math.max(0, e.dur / 20);
-					time = seconds >= 3600 ? String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-							: String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+					if (seconds != e.timeSec || !e.timeShown) {
+						e.timeStr = seconds >= 3600 ? String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+								: String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+						e.timeSec = seconds;
+						e.timeShown = true;
+					}
+					time = e.timeStr;
 				}
 			}
 			int titleW = title.isEmpty() ? 0 : Bold.width(tr, title);
