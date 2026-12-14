@@ -69,6 +69,7 @@ public class DamageParticlesModule extends Module {
 
 		ParticleEffect effect = TYPES[Math.max(0, Math.min(TYPES.length - 1, type.getInt()))];
 		int count = amount.getInt();
+		if (com.flyvisual.util.VisualGovernor.level() >= 1) count = Math.max(1, count / 2);
 		double power = spread.get();
 		Random random = mc.world.getRandom();
 

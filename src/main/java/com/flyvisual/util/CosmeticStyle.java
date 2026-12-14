@@ -13,6 +13,7 @@ public final class CosmeticStyle {
 	public static boolean hd() {
 		Boolean f = force;
 		if (f != null) return f;
-		return CosmeticStyleModule.isHd();
+		// при сильной просадке FPS HD временно заменяется воксельной версией
+		return CosmeticStyleModule.isHd() && VisualGovernor.level() < 2;
 	}
 }

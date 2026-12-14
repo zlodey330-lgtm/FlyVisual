@@ -123,7 +123,7 @@ public final class SkyShader {
 	/** Рисует небо в мире. Возвращает false, если шейдер недоступен (тогда работает запасное небо). */
 	public static boolean render(WorldRenderContext ctx, int mode, float intensity, float speed, float cloudAmount, float cloudSpeed,
 								 boolean bodies, boolean fx, int detail) {
-		if (!available() || !useShader.getAsBoolean()) return false;
+		if (!available() || !useShader.getAsBoolean() || VisualGovernor.level() >= 3) return false;
 		ClientWorld world = ctx.world();
 		if (world == null || ctx.matrixStack() == null) return true;
 		if (world.getDimensionEffects().getSkyType() != DimensionEffects.SkyType.NORMAL) return true;
@@ -173,7 +173,8 @@ public final class SkyShader {
 			RenderSystem.disableDepthTest();
 			RenderSystem.depthMask(false);
 			VertexBuffer vb = dome();
-			float scale = SCALES[Math.max(0, Math.min(SCALES.length - 1, resolution))];
+			int gov = VisualGovernor.level() >= 1 ? 1 : 0;
+			float scale = SCALES[Math.max(0, Math.min(SCALES.length - 1, resolution + gov))];
 			boolean done = false;
 			if (scale < 0.99f && !fboFailed) done = drawLowRes(vb, mv, p, scale);
 			if (!done) {

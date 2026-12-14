@@ -42,6 +42,8 @@ public class OptimizationModule extends Module {
 	private final DoubleSetting profileBalance = addButton("Profile: Balance", () -> openScreen(new com.flyvisual.fpsboost.ProfileScreen(MinecraftClient.getInstance().currentScreen, 1)));
 	@SuppressWarnings("unused")
 	private final DoubleSetting profileMax = addButton("Profile: Max", () -> openScreen(new com.flyvisual.fpsboost.ProfileScreen(MinecraftClient.getInstance().currentScreen, 2)));
+	private final DoubleSetting adaptive = addToggle("Adaptive visuals", true);
+	private final DoubleSetting adaptTarget = addSetting("Adaptive target FPS", 90.0, 30.0, 240.0, 10.0);
 	private final DoubleSetting allOn = addToggle("All on", false);
 	private final DoubleSetting allOff = addToggle("All off", false);
 
@@ -68,6 +70,7 @@ public class OptimizationModule extends Module {
 	private final DoubleSetting[] features = {hideSky, hideClouds, noCrit, noHit, noOther, noGlint,
 			freezeAnim, stillItems, signLimit, wallCull, frameLimit, noShadows, hideSkyEnd, noFire, noWeather, noBob, noCracks};
 
+	private int govTick;
 	private boolean bobSaved;
 	private boolean prevBob = true;
 	private boolean shadowsSaved;
@@ -238,6 +241,21 @@ public class OptimizationModule extends Module {
 
 	@Override
 	public void onTick(MinecraftClient client) {
+		// Бюджет визуалов: раз в полсекунды смотрим на FPS и при необходимости упрощаем свои тяжёлые эффекты
+		if (adaptive.getBool()) {
+			if (++govTick >= 10) {
+				govTick = 0;
+				int changed = com.flyvisual.util.VisualGovernor.update(client.getCurrentFps(), adaptTarget.getInt(), client.world != null && client.currentScreen == null);
+				if (changed >= 0) {
+					String[] msg = {"Визуалы: полное качество", "Визуалы: уровень 1 (небо, размытие, частицы чуть проще)",
+							"Визуалы: уровень 2 (HD-косметика и размытие отключены)", "Визуалы: уровень 3 (небо облегчено)"};
+					if (changed > 0) com.flyvisual.hud.Notifications.pushWarning(msg[Math.min(changed, 3)]);
+					else com.flyvisual.hud.Notifications.push(msg[0], true);
+				}
+			}
+		} else if (com.flyvisual.util.VisualGovernor.level() != 0) {
+			com.flyvisual.util.VisualGovernor.reset();
+		}
 		if (allOn.getBool()) {
 			for (DoubleSetting s : features) s.set(1.0);
 			allOn.set(0.0);
@@ -326,6 +344,7 @@ public class OptimizationModule extends Module {
 
 	@Override
 	public void onDisable() {
+		com.flyvisual.util.VisualGovernor.reset();
 		restoreShadows();
 		restoreBob();
 		wallCache.clear();

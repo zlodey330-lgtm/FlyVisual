@@ -254,6 +254,8 @@ public final class Lang {
 			Map.entry("Opacity", "Прозрачность"),
 			Map.entry("Scale", "Размер"),
 			Map.entry("Accent bar", "Цветная полоска"),
+			Map.entry("Adaptive visuals", "Авто-упрощение визуалов при просадке FPS"),
+			Map.entry("Adaptive target FPS", "Целевой FPS для авто-упрощения"),
 			Map.entry("Mention sound", "Звук"),
 			Map.entry("Mention volume", "Громкость (0 = выключен)"),
 			Map.entry("Mention pitch", "Тон звука"),

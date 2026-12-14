@@ -100,7 +100,7 @@ public class MotionBlurModule extends Module {
 
 	/** Вызывается из GameRendererMixin каждый кадр после отрисовки мира (до интерфейса). */
 	public void process(float tickDelta) {
-		if (!isEnabled() || failed) return;
+		if (!isEnabled() || failed || com.flyvisual.util.VisualGovernor.level() >= 2) return;
 		ShaderProgram p = program;
 		if (p == null) return;
 		MinecraftClient mc = mc();
@@ -185,6 +185,7 @@ public class MotionBlurModule extends Module {
 			RenderSystem.setShader(() -> p);
 			RenderSystem.setShaderTexture(0, copy.getColorAttachment());
 			int samples = (len + zoom * 0.5) > 0.04 ? 20 : 12;
+			if (com.flyvisual.util.VisualGovernor.level() >= 1) samples = Math.max(8, samples * 2 / 3);
 			GlUniform u = p.getUniform("P");
 			if (u != null) u.set((float) dx, (float) dy, (float) zoom, (float) samples);
 			BufferBuilder bb = Tessellator.getInstance().getBuffer();
