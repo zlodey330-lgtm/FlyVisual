@@ -21,7 +21,7 @@ public final class ModuleCategory {
 	static {
 		// HUD: всё, что показывается на экране во время игры
 		put(HUD, "Watermark", "FPS", "Ping", "Coordinates", "Keybinds", "Armor HUD", "Potion Status", "TargetHUD", "Kill Feed",
-				"Totem Counter", "Health Indicator", "Durability Warning", "Server IP", "Notifications", "Custom Chat", "Smooth Chat");
+				"Totem Counter", "Health Indicator", "Durability Warning", "Server IP", "Notifications", "Custom Chat", "Smooth Chat", "Mention");
 		// Визуалы: картинка, руки, камера и эффекты
 		put(VIS, "Hand Shader", "Hand Offset", "Crosshair", "Motion Blur", "Aspect Ratio", "Saturation", "Lower Fire", "NoHurtCam",
 				"Block Outline", "Enchant Glint", "Totem Animation", "Death Screen", "Item Highlight");

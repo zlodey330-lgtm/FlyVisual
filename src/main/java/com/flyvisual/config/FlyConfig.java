@@ -58,6 +58,8 @@ public class FlyConfig {
 	public boolean splashChime = true;
 	/** Шрифт меню: 0 Inter, 1 Fira Sans, 2 обычный. */
 	public int uiFont = 0;
+	/** Слова и ники, на которые реагирует «Упоминание ника». */
+	public java.util.List<String> mentionWords = new java.util.ArrayList<>(java.util.List.of("PENIKq", "пеник"));
 
 	/** Цвет оформления главного меню и экранов вне мира (0 = исходный фиолетовый). */
 	public int titleColor = 0;

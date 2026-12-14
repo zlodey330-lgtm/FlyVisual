@@ -110,5 +110,53 @@
         "stream": false
       }
     ]
+  },
+  "mention.chime": {
+    "sounds": [
+      {
+        "name": "flyvisual:mention/chime",
+        "stream": false
+      }
+    ]
+  },
+  "mention.bell": {
+    "sounds": [
+      {
+        "name": "flyvisual:mention/bell",
+        "stream": false
+      }
+    ]
+  },
+  "mention.harp": {
+    "sounds": [
+      {
+        "name": "flyvisual:mention/harp",
+        "stream": false
+      }
+    ]
+  },
+  "mention.drop": {
+    "sounds": [
+      {
+        "name": "flyvisual:mention/drop",
+        "stream": false
+      }
+    ]
+  },
+  "mention.ping": {
+    "sounds": [
+      {
+        "name": "flyvisual:mention/ping",
+        "stream": false
+      }
+    ]
+  },
+  "mention.glass": {
+    "sounds": [
+      {
+        "name": "flyvisual:mention/glass",
+        "stream": false
+      }
+    ]
   }
 }

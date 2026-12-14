@@ -12,6 +12,23 @@ public class PingModule extends HudModule {
 		accentBar = addToggle("Accent bar", true);
 	}
 
+	private final com.flyvisual.module.DoubleSetting tabNumeric = addToggle("Numeric ping in TAB", false);
+	private final com.flyvisual.module.DoubleSetting tabUnits = addToggle("TAB ping units", true);
+	private final com.flyvisual.module.DoubleSetting tabColors = addToggle("TAB ping colors", true);
+
+	/** Показывать в TAB числа вместо палочек. Работает только при включённой функции «Пинг». */
+	public boolean tabNumbers() {
+		return isEnabled() && tabNumeric.getBool();
+	}
+
+	public boolean tabUnits() {
+		return tabUnits.getBool();
+	}
+
+	public boolean tabColors() {
+		return tabColors.getBool();
+	}
+
 	@Override
 	public void render(DrawContext ctx, float tickDelta) {
 		MinecraftClient mc = mc();

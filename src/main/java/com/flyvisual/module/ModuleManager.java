@@ -45,6 +45,7 @@ import com.flyvisual.module.impl.HitboxModule;
 import com.flyvisual.module.impl.KeybindHudModule;
 import com.flyvisual.module.impl.LowerFireModule;
 import com.flyvisual.module.impl.NoHurtCamModule;
+import com.flyvisual.module.impl.MentionModule;
 import com.flyvisual.module.impl.PingModule;
 import com.flyvisual.module.impl.PotionHudModule;
 import com.flyvisual.module.impl.SkyModule;
@@ -73,6 +74,8 @@ public final class ModuleManager {
 	private static FreeLookModule freeLook;
 	private static HandOffsetModule handOffset;
 	private static FogModule fog;
+	private static MentionModule mention;
+	private static PingModule ping;
 	private static TimeChangerModule timeChanger;
 	private static TotemAnimationModule totem;
 	private static HitColorModule hitColor;
@@ -113,6 +116,7 @@ public final class ModuleManager {
 		freeLook = new FreeLookModule();
 		handOffset = new HandOffsetModule();
 		fog = new FogModule();
+		mention = new MentionModule();
 		timeChanger = new TimeChangerModule();
 		totem = new TotemAnimationModule();
 		crosshair = new CrosshairModule();
@@ -143,7 +147,8 @@ public final class ModuleManager {
 		// Порядок = порядок в меню.
 		MODULES.add(new WatermarkModule());
 		MODULES.add(new FpsModule());
-		MODULES.add(new PingModule());
+		ping = new PingModule();
+		MODULES.add(ping);
 		MODULES.add(new CoordinatesModule());
 		MODULES.add(new KeybindHudModule());
 		MODULES.add(new ArmorHudModule());
@@ -175,6 +180,7 @@ public final class ModuleManager {
 		hitColor = new HitColorModule();
 		MODULES.add(hitColor);
 		MODULES.add(fog);
+		MODULES.add(mention);
 		MODULES.add(timeChanger);
 		MODULES.add(new BlockOutlineModule());
 		MODULES.add(totem);
@@ -253,6 +259,14 @@ public final class ModuleManager {
 
 	public static HandOffsetModule handOffset() {
 		return handOffset;
+	}
+
+	public static PingModule ping() {
+		return ping;
+	}
+
+	public static MentionModule mention() {
+		return mention;
 	}
 
 	public static FogModule fog() {

@@ -73,6 +73,7 @@
 		"BiomeColorsMixin",
 		"SmoothSetScreenMixin",
 		"SmoothPlayerListMixin",
+		"PingTabMixin",
 		"SmoothHandledScreenMixin",
 		"SmoothEntryListMixin"
   ],
