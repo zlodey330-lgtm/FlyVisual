@@ -56,6 +56,8 @@ public class FlyConfig {
 
 	/** Звук вспышки в конце заставки. */
 	public boolean splashChime = true;
+	/** Шрифт меню: 0 Inter, 1 Fira Sans, 2 обычный. */
+	public int uiFont = 0;
 
 	/** Цвет оформления главного меню и экранов вне мира (0 = исходный фиолетовый). */
 	public int titleColor = 0;

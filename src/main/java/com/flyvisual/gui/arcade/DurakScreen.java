@@ -538,6 +538,7 @@ public class DurakScreen extends ArcadeBase {
 				botMove = m;
 			}, "flyvisual-durak");
 			th.setDaemon(true);
+			th.setPriority(Thread.MIN_PRIORITY);
 			th.start();
 		} else if (thinking && botMove != null && now >= nextAt) {
 			int[] m = botMove;

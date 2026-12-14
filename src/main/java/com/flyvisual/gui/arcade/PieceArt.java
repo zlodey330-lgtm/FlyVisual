@@ -2,8 +2,9 @@ package com.flyvisual.gui.arcade;
 
 import net.minecraft.client.gui.DrawContext;
 
-import java.util.ArrayList;
-import java.util.List;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import org.joml.Matrix4f;
 
 /** Шахматные фигуры, нарисованные многоугольниками (без текстур): объёмная заливка, свет слева, тень справа, контур. */
 final class PieceArt {
@@ -60,7 +61,36 @@ final class PieceArt {
 				rect(46, 5, 54, 26), rect(40, 10, 60, 17), base, base2};
 	}
 
+	// Пакетная отрисовка: все полосы фигуры уходят видеокарте одним вызовом (раньше каждая полоса была отдельным вызовом,
+	// и одна доска с фигурами давала тысячи вызовов за кадр)
+	private static VertexConsumer bvc;
+	private static Matrix4f bm;
+	private static boolean batching;
+	private static float[] xs = new float[64];
+
+	static void beginBatch(DrawContext c) {
+		bvc = c.getVertexConsumers().getBuffer(RenderLayer.getGui());
+		bm = c.getMatrices().peek().getPositionMatrix();
+		batching = true;
+	}
+
+	static void endBatch(DrawContext c) {
+		batching = false;
+		bvc = null;
+		bm = null;
+		c.draw();
+	}
+
+	private static void quad(float x1, float y1, float x2, float y2, int argb) {
+		bvc.vertex(bm, x1, y1, 0.0f).color(argb).next();
+		bvc.vertex(bm, x1, y2, 0.0f).color(argb).next();
+		bvc.vertex(bm, x2, y2, 0.0f).color(argb).next();
+		bvc.vertex(bm, x2, y1, 0.0f).color(argb).next();
+	}
+
 	static void fillPoly(DrawContext c, float[] p, int ox, int oy, float s, int argb, int clipL, int clipR) {
+		boolean own = !batching;
+		if (own) beginBatch(c);
 		int n = p.length / 2;
 		float minY = 1e9f, maxY = -1e9f;
 		for (int i = 0; i < n; i++) {
@@ -68,31 +98,33 @@ final class PieceArt {
 			maxY = Math.max(maxY, p[i * 2 + 1]);
 		}
 		int y0 = (int) Math.floor(oy + minY * s), y1 = (int) Math.ceil(oy + maxY * s);
-		List<Float> xs = new ArrayList<>(8);
+		if (xs.length < n + 2) xs = new float[n + 2];
 		for (int y = y0; y <= y1; y++) {
 			float yy = (y + 0.5f - oy) / s;
-			xs.clear();
+			int cnt = 0;
 			for (int i = 0; i < n; i++) {
 				int j = (i + 1) % n;
 				float ay = p[i * 2 + 1], by = p[j * 2 + 1];
 				if ((ay <= yy && by > yy) || (by <= yy && ay > yy)) {
 					float t = (yy - ay) / (by - ay);
-					xs.add(p[i * 2] + (p[j * 2] - p[i * 2]) * t);
+					xs[cnt++] = p[i * 2] + (p[j * 2] - p[i * 2]) * t;
 				}
 			}
-			java.util.Collections.sort(xs);
-			for (int k = 0; k + 1 < xs.size(); k += 2) {
-				int xa = Math.max(clipL, (int) Math.floor(ox + xs.get(k) * s));
-				int xb = Math.min(clipR, (int) Math.ceil(ox + xs.get(k + 1) * s));
-				if (xb > xa) c.fill(xa, y, xb, y + 1, argb);
+			java.util.Arrays.sort(xs, 0, cnt);
+			for (int k = 0; k + 1 < cnt; k += 2) {
+				int xa = Math.max(clipL, (int) Math.floor(ox + xs[k] * s));
+				int xb = Math.min(clipR, (int) Math.ceil(ox + xs[k + 1] * s));
+				if (xb > xa) quad(xa, y, xb, y + 1, argb);
 			}
 		}
+		if (own) endBatch(c);
 	}
 
 	/** Рисует фигуру type (1..6) в квадрате (x,y,size). */
 	static void draw(DrawContext c, int type, boolean white, int x, int y, int size, float alpha) {
 		float[][] polys = SHAPES[type];
 		float s = size / 100.0f;
+		beginBatch(c);
 		int a = (int) (Math.max(0f, Math.min(1f, alpha)) * 255) << 24;
 		int outline = white ? 0x55503C28 : 0xCC000000;
 		int body = white ? 0xF2EBDD : 0x2B2B33;
@@ -111,7 +143,8 @@ final class PieceArt {
 		}
 		if (type == 2) {
 			int ex = x + (int) (44 * s), ey = y + (int) (30 * s);
-			c.fill(ex, ey, ex + Math.max(2, (int) (4 * s)), ey + Math.max(2, (int) (4 * s)), a | (white ? 0x222222 : 0xDDDDDD));
+			quad(ex, ey, ex + Math.max(2, (int) (4 * s)), ey + Math.max(2, (int) (4 * s)), a | (white ? 0x222222 : 0xDDDDDD));
 		}
+		endBatch(c);
 	}
 }

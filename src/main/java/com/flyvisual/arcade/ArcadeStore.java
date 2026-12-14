@@ -94,6 +94,13 @@ public final class ArcadeStore {
 		return get().xp;
 	}
 
+	/** Обнуляет баланс XP. Покупки, квесты и статистика остаются. */
+	public static synchronized void resetXp() {
+		Data d = get();
+		d.xp = 0;
+		save();
+	}
+
 	public static boolean owns(String id) {
 		return get().owned.contains(id);
 	}

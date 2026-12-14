@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 /** Цвет удара: броня в ваниле не получает вспышку урона, здесь даём ей ту же, если включено «Показывать на броне». */
 @Mixin(ArmorFeatureRenderer.class)
 public class ArmorHitColorMixin {
-	@Redirect(method = "renderArmorParts", require = 0,
+	@Redirect(method = {"renderArmorParts", "renderTrim"}, require = 0,
 			at = @At(value = "FIELD", target = "Lnet/minecraft/client/render/OverlayTexture;DEFAULT_UV:I"))
 	private int flyvisual$armorOverlay() {
 		HitColorModule module = ModuleManager.hitColor();

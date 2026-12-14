@@ -48,7 +48,6 @@ public class OptimizationModule extends Module {
 	private final DoubleSetting hideSky = addToggle("Hide sky", true);
 	private final DoubleSetting hideSkyEnd = addToggle("Hide sky in End", true);
 	private final DoubleSetting hideClouds = addToggle("Hide clouds", true);
-	private final DoubleSetting greenGrass = addToggle("Green grass", true);
 	private final DoubleSetting noCrit = addToggle("No crit particles", true);
 	private final DoubleSetting noHit = addToggle("No hit particles", true);
 	private final DoubleSetting noOther = addToggle("No other particles", true);
@@ -66,7 +65,7 @@ public class OptimizationModule extends Module {
 	private final DoubleSetting noBob = addToggle("No view bob", true);
 	private final DoubleSetting noCracks = addToggle("No block cracks", true);
 
-	private final DoubleSetting[] features = {hideSky, hideClouds, greenGrass, noCrit, noHit, noOther, noGlint,
+	private final DoubleSetting[] features = {hideSky, hideClouds, noCrit, noHit, noOther, noGlint,
 			freezeAnim, stillItems, signLimit, wallCull, frameLimit, noShadows, hideSkyEnd, noFire, noWeather, noBob, noCracks};
 
 	private boolean bobSaved;
@@ -272,24 +271,18 @@ public class OptimizationModule extends Module {
 			restoreBob();
 		}
 
-		// Зелёный блок травы: встроенный ресурс-пак, включение требует перезагрузки ресурсов
+		// Уровень качества текстур применяется перезагрузкой ресурсов, но только когда он реально изменился
+		// (при запуске текстуры уже загружены с нужным уровнем, поэтому лишней второй загрузки нет)
 		if (!grassInit) {
 			grassInit = true;
-			grassApplied = GreenGrassPack.isEnabled();
-			pixelApplied = pixelTarget(); // при запуске текстуры уже загружены с этим уровнем
+			pixelApplied = pixelTarget();
 		}
-		boolean want = greenGrass.getBool();
 		int wantPixels = pixelTarget();
 		long now = System.currentTimeMillis();
-		if ((want != grassApplied || wantPixels != pixelApplied) && now - lastReloadMs > 3000) {
+		if (wantPixels != pixelApplied && now - lastReloadMs > 3000) {
 			lastReloadMs = now;
 			pixelApplied = wantPixels;
-			if (want != grassApplied) {
-				grassApplied = want;
-				GreenGrassPack.set(want); // сам перезагружает ресурсы, уровень текстур подхватится
-			} else {
-				GreenGrassPack.reload();
-			}
+			GreenGrassPack.reload();
 		}
 	}
 
@@ -338,10 +331,7 @@ public class OptimizationModule extends Module {
 		wallCache.clear();
 		boolean hadPixels = pixelApplied != 0;
 		pixelApplied = 0;
-		if (GreenGrassPack.isEnabled()) {
-			grassApplied = false;
-			GreenGrassPack.set(false);
-		} else if (hadPixels) {
+		if (hadPixels) {
 			GreenGrassPack.reload();
 		}
 	}

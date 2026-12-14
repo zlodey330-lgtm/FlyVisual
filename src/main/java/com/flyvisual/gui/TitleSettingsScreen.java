@@ -58,7 +58,7 @@ public class TitleSettingsScreen extends Screen {
 		menu.render(ctx, -10000, -10000, delta);
 		ctx.fill(0, 0, width, height, 0xA0000000);
 		zones.clear();
-		int pw = Math.min(width - 16, 372), ph = Math.min(height - 16, 262);
+		int pw = Math.min(width - 16, 372), ph = Math.min(height - 16, 300);
 		int px = (width - pw) / 2, py = (height - ph) / 2;
 		int acc = accent();
 		UiShapes.roundRect(ctx, px - 1, py - 1, pw + 2, ph + 2, 9, UiShapes.mulA(0xFF000000 | acc, 0.35f));
@@ -95,6 +95,22 @@ public class TitleSettingsScreen extends Screen {
 			float h = anim(10 + i, hv, dt);
 			UiShapes.roundRect(ctx, x - 2, y + 10, sw + 4, 22, 6, sel ? 0xFFFFFFFF : UiShapes.mulA(0xFFFFFFFF, 0.12f + 0.3f * h));
 			UiShapes.roundRect(ctx, x, y + 12, sw, 18, 5, 0xFF000000 | c);
+		}
+		y += 40;
+		label(ctx, "Шрифт меню и экранов", px + 14, y);
+		int fw = (pw - 28 - 2 * 6) / 3;
+		for (int i = 0; i < com.flyvisual.util.UiFont.NAMES.length; i++) {
+			int x = px + 14 + i * (fw + 6);
+			boolean sel = com.flyvisual.util.UiFont.mode() == i;
+			boolean fh = zone(20 + i, x, y + 12, fw, 20, mx, my);
+			float fe = anim(20 + i, fh, dt);
+			UiShapes.roundRect(ctx, x - 1, y + 11, fw + 2, 22, 7, sel ? (0xFF000000 | acc) : UiShapes.mulA(0xFFFFFFFF, 0.1f + 0.2f * fe));
+			UiShapes.roundRect(ctx, x, y + 12, fw, 20, 6, silver() ? 0xFF2B2E33 : 0xFF1D1633);
+			net.minecraft.text.Text ft = net.minecraft.text.Text.literal(com.flyvisual.util.UiFont.NAMES[i]).setStyle(
+					i == 0 ? net.minecraft.text.Style.EMPTY.withFont(new net.minecraft.util.Identifier("flyvisual", "ui"))
+							: i == 1 ? net.minecraft.text.Style.EMPTY.withFont(new net.minecraft.util.Identifier("flyvisual", "ui2"))
+							: net.minecraft.text.Style.EMPTY);
+			ctx.drawCenteredTextWithShadow(textRenderer, ft, x + fw / 2, y + 18, 0xFFFFFFFF);
 		}
 		int bw = 110;
 		int bx = px + pw - 14 - bw, by = py + ph - 14 - 24;
@@ -190,6 +206,10 @@ public class TitleSettingsScreen extends Screen {
 			case 3 -> ThemeSwitch.setChime(!ThemeSwitch.chime());
 			case 4 -> ThemeSwitch.setMinSeconds(ThemeSwitch.minSeconds() - 0.2f);
 			case 5 -> ThemeSwitch.setMinSeconds(ThemeSwitch.minSeconds() + 0.2f);
+			case 20, 21, 22 -> {
+				com.flyvisual.util.UiFont.setMode(id - 20);
+				swapMenu();
+			}
 			case 30 -> close();
 			default -> {
 				if (id >= 10 && id < 10 + COLORS.length) {

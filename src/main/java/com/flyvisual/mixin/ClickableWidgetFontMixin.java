@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ClickableWidget.class)
 public abstract class ClickableWidgetFontMixin {
 	@Unique
-	private static final Style FLY$UI = Style.EMPTY.withFont(new Identifier("flyvisual", "ui"));
+	private net.minecraft.text.Style flyvisual$style;
 	@Unique
 	private Text flyvisual$src;
 	@Unique
@@ -28,14 +28,17 @@ public abstract class ClickableWidgetFontMixin {
 	@Inject(method = "getMessage", at = @At("RETURN"), cancellable = true, require = 0)
 	private void flyvisual$font(CallbackInfoReturnable<Text> cir) {
 		if (!((Object) this instanceof PressableWidget)) return;
+		if (!com.flyvisual.util.UiFont.custom()) return;
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc == null || mc.world != null || mc.currentScreen == null) return;
 		if (mc.currentScreen.getClass().getName().startsWith("com.flyvisual.gui.")) return;
 		Text src = cir.getReturnValue();
 		if (src == null) return;
-		if (src != flyvisual$src) {
+		net.minecraft.text.Style st = com.flyvisual.util.UiFont.style();
+		if (src != flyvisual$src || st != flyvisual$style) {
 			flyvisual$src = src;
-			flyvisual$out = src.copy().fillStyle(FLY$UI);
+			flyvisual$style = st;
+			flyvisual$out = src.copy().fillStyle(st);
 		}
 		cir.setReturnValue(flyvisual$out);
 	}

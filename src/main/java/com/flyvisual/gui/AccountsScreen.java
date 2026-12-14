@@ -22,7 +22,6 @@ import static com.flyvisual.gui.QuadBatch.col;
  * Рисуется в стиле главного меню (тот же фон, тот же цвет оформления).
  */
 public class AccountsScreen extends Screen {
-	private static final Style UI = Style.EMPTY.withFont(new Identifier("flyvisual", "ui"));
 	private static final int PW = 320;
 	private static final int ROW = 32;
 	private static final int MAX_ROWS = 6;
@@ -64,7 +63,7 @@ public class AccountsScreen extends Screen {
 	}
 
 	private Text t(String s) {
-		return cache.computeIfAbsent(s, k -> Text.literal(k).setStyle(UI));
+		return cache.computeIfAbsent(s, k -> Text.literal(k).setStyle(com.flyvisual.util.UiFont.style()));
 	}
 
 	private void rebuild() {

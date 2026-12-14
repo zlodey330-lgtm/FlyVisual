@@ -134,6 +134,7 @@ public class ChessScreen extends ArcadeBase {
 			}
 		}, "flyvisual-chess-bot");
 		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
 		t.start();
 	}
 

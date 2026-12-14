@@ -19,16 +19,22 @@ public final class ModuleCategory {
 	}
 
 	static {
+		// HUD: всё, что показывается на экране во время игры
 		put(HUD, "Watermark", "FPS", "Ping", "Coordinates", "Keybinds", "Armor HUD", "Potion Status", "TargetHUD", "Kill Feed",
-				"Totem Counter", "Health Indicator", "Smooth Animations", "Durability Warning", "Server IP", "Notifications", "Custom Chat",
-				"Smooth Chat", "Item Highlight", "Own Nametag");
+				"Totem Counter", "Health Indicator", "Durability Warning", "Server IP", "Notifications", "Custom Chat", "Smooth Chat");
+		// Визуалы: картинка, руки, камера и эффекты
 		put(VIS, "Hand Shader", "Hand Offset", "Crosshair", "Motion Blur", "Aspect Ratio", "Saturation", "Lower Fire", "NoHurtCam",
-				"Block Outline", "Enchant Glint", "Totem Animation", "Swing Animation", "Death Screen", "Hitcolor");
-		put(COMBAT, "Hit Sounds", "Hitboxes", "Damage Particles", "Kill Effect", "TargetESP");
+				"Block Outline", "Enchant Glint", "Totem Animation", "Death Screen", "Item Highlight");
+		// Бой (PvP): всё, что связано с ударами и противником
+		put(COMBAT, "Hit Sounds", "Hitboxes", "Damage Particles", "Kill Effect", "TargetESP", "Hitcolor", "Swing Animation", "FakePlayer");
+		// Мир: небо, погода, время, туман
 		put(WORLD, "Weather", "Sky", "Time Changer", "Fog", "Fullbright");
-		put(COSM, "Cosmetic Style", "Wings", "Backpack", "Hat", "Mask", "Pet", "Capes", "Custom Skin", "Emotes", "Trail", "Aura", "Jump Effect", "FakePlayer");
+		// Косметика: то, что надето и видно на персонаже
+		put(COSM, "Cosmetic Style", "Wings", "Backpack", "Hat", "Mask", "Pet", "Capes", "Custom Skin", "Emotes", "Trail", "Aura", "Jump Effect", "Own Nametag");
+		// Утилиты: инструменты и оптимизация
 		put(UTIL, "Zoom", "FreeLook", "Macro Keybinds", "Recording", "Mouse Fix", "Optimization");
-		put(MENU, "Menu Theme", "Menu Cursor", "Main Menu", "Pause Screen", "Live Splash", "Classic Theme", "Silver Theme");
+		// Меню: оформление интерфейса клиента
+		put(MENU, "Menu Theme", "Menu Cursor", "Main Menu", "Pause Screen", "Smooth Animations");
 	}
 
 	private ModuleCategory() {

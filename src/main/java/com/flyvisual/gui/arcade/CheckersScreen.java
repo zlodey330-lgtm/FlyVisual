@@ -126,6 +126,7 @@ public class CheckersScreen extends ArcadeBase {
 			}
 		}, "flyvisual-checkers-bot");
 		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
 		t.start();
 	}
 

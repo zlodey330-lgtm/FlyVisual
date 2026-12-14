@@ -8,8 +8,8 @@ import com.flyvisual.module.Module;
  * по ширине без смены разрешения окна. Подмена в GameRendererMixin.
  */
 public class AspectRatioModule extends Module {
-	private static final String[] PRESETS = {"Свой", "4:3", "5:4", "1:1", "16:10", "21:9", "32:9"};
-	private static final float[] VALUES = {0.0f, 4.0f / 3.0f, 5.0f / 4.0f, 1.0f, 16.0f / 10.0f, 21.0f / 9.0f, 32.0f / 9.0f};
+	private static final String[] PRESETS = {"Свой", "4:3", "5:4", "1:1", "16:10", "21:9", "32:9", "16:9"};
+	private static final float[] VALUES = {0.0f, 4.0f / 3.0f, 5.0f / 4.0f, 1.0f, 16.0f / 10.0f, 21.0f / 9.0f, 32.0f / 9.0f, 16.0f / 9.0f};
 
 	private final DoubleSetting preset = addChoice("Aspect", 1, PRESETS);
 	private final DoubleSetting custom = addSetting("Custom ratio", 1.33, 0.5, 3.0, 0.01);

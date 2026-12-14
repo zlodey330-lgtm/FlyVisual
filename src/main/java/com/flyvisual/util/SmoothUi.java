@@ -136,10 +136,11 @@ public final class SmoothUi {
 
 	/** 0 = меню, 1 = окно, -1 = без анимации. */
 	private static int kindFor(Screen s) {
-		if (s instanceof ConfigsScreen) return -1;
+		// Эти экраны уже анимируют себя сами: вторая анимация сверху давала дёргание и тёмную вспышку
+		if (s instanceof ConfigsScreen || s instanceof FlyMenuScreen || s instanceof com.flyvisual.gui.TitleSettingsScreen) return -1;
 		if (s instanceof ChatScreen || s instanceof DeathScreen || s instanceof DownloadingTerrainScreen
 				|| s instanceof ProgressScreen || s instanceof MessageScreen || s instanceof ConnectScreen) return -1;
-		if (s instanceof TitleScreen || s instanceof FlyMenuScreen || s instanceof FlyTitleScreen || s instanceof SilverTitleScreen) {
+		if (s instanceof TitleScreen || s instanceof FlyTitleScreen || s instanceof SilverTitleScreen) {
 			return 0;
 		}
 		return 1;
@@ -586,7 +587,7 @@ public final class SmoothUi {
 				curY = ty;
 				cursorActive = true;
 			} else {
-				float rate = 32f * mod().speed();
+				float rate = 56f * mod().speed();
 				float a = 1f - (float) Math.exp(-rate * dt);
 				curX += (tx - curX) * a;
 				curY += (ty - curY) * a;

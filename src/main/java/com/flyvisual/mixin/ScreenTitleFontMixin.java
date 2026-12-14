@@ -22,9 +22,10 @@ public abstract class ScreenTitleFontMixin {
 
 	@Inject(method = "<init>(Lnet/minecraft/text/Text;)V", at = @At("RETURN"), require = 0)
 	private void flyvisual$titleFont(Text t, CallbackInfo ci) {
+		if (!com.flyvisual.util.UiFont.custom()) return;
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc == null || mc.world != null || title == null) return;
 		if (this.getClass().getName().startsWith("com.flyvisual.gui.")) return;
-		title = title.copy().fillStyle(Style.EMPTY.withFont(new Identifier("flyvisual", "ui")));
+		title = title.copy().fillStyle(com.flyvisual.util.UiFont.style());
 	}
 }

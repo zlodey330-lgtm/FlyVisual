@@ -253,6 +253,24 @@ public final class SkyParams {
 		u[idx * 4] = a; u[idx * 4 + 1] = b; u[idx * 4 + 2] = c; u[idx * 4 + 3] = d;
 	}
 
+	/** Свой оттенок неба: доля 0..1 и цвет (0..1). Применяется к градиенту неба и теням облаков. */
+	public static volatile float tintMix;
+	public static volatile float tintR = 1f, tintG = 1f, tintB = 1f;
+	private static final float[] TINT_W = {1.0f, 1.0f, 1.0f, 0.45f, 0.9f, 0.0f, 0.0f};
+
+	/** Перекрашивает цвет, сохраняя его яркость: тёмное остаётся тёмным, светлое светлым. */
+	private static void tintColor(float[] c, float w) {
+		float k = tintMix * w;
+		if (k <= 0.001f) return;
+		float lum = 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2];
+		float tl = Math.max(0.05f, 0.2126f * tintR + 0.7152f * tintG + 0.0722f * tintB);
+		float g = lum / tl;
+		float r = Math.min(1f, tintR * g), gg = Math.min(1f, tintG * g), b = Math.min(1f, tintB * g);
+		c[0] += (r - c[0]) * k;
+		c[1] += (gg - c[1]) * k;
+		c[2] += (b - c[2]) * k;
+	}
+
 	/** Заполняет массив из 16 vec4 (см. UNIFORMS). blend 0..1: переход от prev к cur. */
 	public static void fill(float[] u, int cur, int prev, float blend, In in, float speedScale) {
 		cur = Math.max(0, Math.min(MODES.length - 1, cur));
@@ -288,6 +306,7 @@ public final class SkyParams {
 		int[] ix = {iHor, iMid, iZen, iCl, iCs, iSun, iStar};
 		for (int i = 0; i < 7; i++) {
 			mix3(c3, cb[i], ca[i], same ? 1f : k);
+			tintColor(c3, TINT_W[i]);
 			put(u, ix[i], c3[0], c3[1], c3[2], 1f);
 		}
 	}

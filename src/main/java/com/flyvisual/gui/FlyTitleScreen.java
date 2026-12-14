@@ -45,7 +45,6 @@ public class FlyTitleScreen extends Screen {
 
 	/** Название клиента в приветствии. */
 	private static final String NAME = "FlyVisual";
-	private static final Style UI = Style.EMPTY.withFont(new Identifier("flyvisual", "ui"));
 	private static final Locale RU = Locale.forLanguageTag("ru");
 
 	private static final float PI = 3.1415927f;
@@ -93,7 +92,7 @@ public class FlyTitleScreen extends Screen {
 	private int dragKind;
 	private float pickH = 0.74f;
 	private float pickS = 0.58f;
-	private final Text subtitle = Text.literal("Во что сегодня играем?").setStyle(UI);
+	private final Text subtitle = Text.literal("Во что сегодня играем?").setStyle(com.flyvisual.util.UiFont.style());
 	private final Text[] labels = new Text[COUNT];
 	private String userName;
 	private Text nameText;
@@ -102,12 +101,12 @@ public class FlyTitleScreen extends Screen {
 	private Text clockDate = Text.empty();
 	private int clockMinute = -1;
 	private Text footer;
-	private final Text skipHint = Text.literal("Нажми любую клавишу, чтобы пропустить").setStyle(UI);
+	private final Text skipHint = Text.literal("Нажми любую клавишу, чтобы пропустить").setStyle(com.flyvisual.util.UiFont.style());
 
 	public FlyTitleScreen() {
 		super(Text.literal(NAME));
 		for (int i = 0; i < COUNT; i++) {
-			labels[i] = Text.literal(LABELS[i]).setStyle(UI);
+			labels[i] = Text.literal(LABELS[i]).setStyle(com.flyvisual.util.UiFont.style());
 		}
 		try {
 			AccountStore.restore();
@@ -122,8 +121,8 @@ public class FlyTitleScreen extends Screen {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		String name = mc.getSession() != null ? mc.getSession().getUsername() : "";
 		this.userName = (name == null || name.isEmpty()) ? "Player" : name;
-		this.nameText = Text.literal(userName).setStyle(UI);
-		this.initialText = Text.literal(userName.substring(0, 1).toUpperCase(Locale.ROOT)).setStyle(UI);
+		this.nameText = Text.literal(userName).setStyle(com.flyvisual.util.UiFont.style());
+		this.initialText = Text.literal(userName.substring(0, 1).toUpperCase(Locale.ROOT)).setStyle(com.flyvisual.util.UiFont.style());
 	}
 
 	@Override
@@ -254,8 +253,8 @@ public class FlyTitleScreen extends Screen {
 		int themeColor = TitleTheme.color();
 		if (welcomeKey != themeColor || welcome == null) {
 			welcomeKey = themeColor;
-			welcome = Text.literal("Добро пожаловать в ").setStyle(UI)
-					.append(Text.literal(NAME).setStyle(UI.withColor(TitleTheme.map(0xC9B6FF) & 0xFFFFFF)));
+			welcome = Text.literal("Добро пожаловать в ").setStyle(com.flyvisual.util.UiFont.style())
+					.append(Text.literal(NAME).setStyle(com.flyvisual.util.UiFont.style().withColor(TitleTheme.map(0xC9B6FF) & 0xFFFFFF)));
 		}
 
 		// Фон (в начале интро он закрыт чёрным, поэтому не рисуем)
@@ -548,7 +547,7 @@ public class FlyTitleScreen extends Screen {
 				String version = FabricLoader.getInstance().getModContainer("flyvisual")
 						.map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
 				footer = Text.literal(NAME + (version.isEmpty() ? "" : " " + version) + "  ·  Minecraft "
-						+ MinecraftClient.getInstance().getGameVersion()).setStyle(UI);
+						+ MinecraftClient.getInstance().getGameVersion()).setStyle(com.flyvisual.util.UiFont.style());
 			}
 			ctx.drawText(textRenderer, footer, 14, height - 18, (fAlpha << 24) | 0xFFFFFF, false);
 		}
@@ -579,11 +578,11 @@ public class FlyTitleScreen extends Screen {
 		int minute = now.getHour() * 60 + now.getMinute();
 		if (minute == clockMinute) return;
 		clockMinute = minute;
-		clockTime = Text.literal(String.format(Locale.ROOT, "%02d:%02d", now.getHour(), now.getMinute())).setStyle(UI);
+		clockTime = Text.literal(String.format(Locale.ROOT, "%02d:%02d", now.getHour(), now.getMinute())).setStyle(com.flyvisual.util.UiFont.style());
 		String day = now.getDayOfWeek().getDisplayName(TextStyle.FULL, RU);
 		if (!day.isEmpty()) day = Character.toUpperCase(day.charAt(0)) + day.substring(1);
 		String month = now.getMonth().getDisplayName(TextStyle.FULL, RU);
-		clockDate = Text.literal(day + ", " + now.getDayOfMonth() + " " + month).setStyle(UI);
+		clockDate = Text.literal(day + ", " + now.getDayOfMonth() + " " + month).setStyle(com.flyvisual.util.UiFont.style());
 	}
 
 	// ------------------------------------------------------------------ интро
@@ -784,7 +783,7 @@ public class FlyTitleScreen extends Screen {
 			fx.flush();
 			fx.setTint(TitleTheme.matrix());
 		}
-		ctx.drawText(textRenderer, Text.literal("Цвет оформления").setStyle(UI), x + 10, y + 8, 0xFFE8E2FF, false);
+		ctx.drawText(textRenderer, Text.literal("Цвет оформления").setStyle(com.flyvisual.util.UiFont.style()), x + 10, y + 8, 0xFFE8E2FF, false);
 	}
 
 	@Override

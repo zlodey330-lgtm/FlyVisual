@@ -39,7 +39,6 @@ public class SilverTitleScreen extends Screen {
 	private static boolean lettersPlayed;
 
 	private static final String NAME = "FlyVisual";
-	private static final Style UI = Style.EMPTY.withFont(new Identifier("flyvisual", "ui"));
 	private static final Locale RU = Locale.forLanguageTag("ru");
 	private static final float PI = 3.1415927f;
 	private static final float HALF_PI = 1.5707964f;
@@ -70,19 +69,19 @@ public class SilverTitleScreen extends Screen {
 	private final Text[] labels = new Text[COUNT];
 	private final Text[] letters = new Text[NAME.length()];
 	private final float[] letterX = new float[NAME.length()];
-	private final Text subtitle = Text.literal("Во что сегодня играем?").setStyle(UI);
+	private final Text subtitle = Text.literal("Во что сегодня играем?").setStyle(com.flyvisual.util.UiFont.style());
 	private Text nameText;
 	private String userName = "Player";
 	private Text initialText;
 	private Text clockTime = Text.empty();
 	private Text clockDate = Text.empty();
 	private int clockMinute = -1;
-	private final Text footer = Text.literal("Minecraft 1.20.1  ·  FlyVisual").setStyle(UI);
+	private final Text footer = Text.literal("Minecraft 1.20.1  ·  FlyVisual").setStyle(com.flyvisual.util.UiFont.style());
 
 	public SilverTitleScreen() {
 		super(Text.literal(NAME));
-		for (int i = 0; i < COUNT; i++) labels[i] = Text.literal(LABELS[i]).setStyle(UI);
-		for (int i = 0; i < NAME.length(); i++) letters[i] = Text.literal(String.valueOf(NAME.charAt(i))).setStyle(UI);
+		for (int i = 0; i < COUNT; i++) labels[i] = Text.literal(LABELS[i]).setStyle(com.flyvisual.util.UiFont.style());
+		for (int i = 0; i < NAME.length(); i++) letters[i] = Text.literal(String.valueOf(NAME.charAt(i))).setStyle(com.flyvisual.util.UiFont.style());
 		try {
 			AccountStore.restore();
 		} catch (Throwable t) {
@@ -95,8 +94,8 @@ public class SilverTitleScreen extends Screen {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		String name = mc.getSession() != null ? mc.getSession().getUsername() : "";
 		userName = (name == null || name.isEmpty()) ? "Player" : name;
-		nameText = Text.literal(userName).setStyle(UI);
-		initialText = Text.literal(userName.substring(0, 1).toUpperCase(Locale.ROOT)).setStyle(UI);
+		nameText = Text.literal(userName).setStyle(com.flyvisual.util.UiFont.style());
+		initialText = Text.literal(userName.substring(0, 1).toUpperCase(Locale.ROOT)).setStyle(com.flyvisual.util.UiFont.style());
 	}
 
 	@Override
@@ -252,11 +251,11 @@ public class SilverTitleScreen extends Screen {
 		LocalDateTime now = LocalDateTime.now();
 		if (now.getMinute() == clockMinute) return;
 		clockMinute = now.getMinute();
-		clockTime = Text.literal(String.format(Locale.ROOT, "%02d:%02d", now.getHour(), now.getMinute())).setStyle(UI);
+		clockTime = Text.literal(String.format(Locale.ROOT, "%02d:%02d", now.getHour(), now.getMinute())).setStyle(com.flyvisual.util.UiFont.style());
 		String day = now.getDayOfWeek().getDisplayName(TextStyle.FULL, RU);
 		if (!day.isEmpty()) day = Character.toUpperCase(day.charAt(0)) + day.substring(1);
 		String month = now.getMonth().getDisplayName(TextStyle.FULL, RU);
-		clockDate = Text.literal(day + ", " + now.getDayOfMonth() + " " + month).setStyle(UI);
+		clockDate = Text.literal(day + ", " + now.getDayOfMonth() + " " + month).setStyle(com.flyvisual.util.UiFont.style());
 	}
 
 	private void renderInner(DrawContext ctx, int mouseX, int mouseY) {

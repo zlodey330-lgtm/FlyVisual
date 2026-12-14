@@ -15,6 +15,7 @@ public class ArcadeScreen extends ArcadeBase {
 	private final float[] hov = new float[NAMES.length];
 	private final float[] anim = new float[NAMES.length];
 	private long last = System.nanoTime();
+	private long resetUntil;
 
 	public ArcadeScreen(Screen parent) {
 		super(parent, "Мини-игры");
@@ -57,6 +58,8 @@ public class ArcadeScreen extends ArcadeBase {
 		btn(c, px + 14, py + ph - 30, 90, 22, "Назад", 100, false);
 		btn(c, px + 112, py + ph - 30, 90, 22, "Магазин", 101, true);
 		btn(c, px + 208, py + ph - 30, 90, 22, "Квесты", 102, false);
+		boolean armed = System.nanoTime() < resetUntil;
+		btn(c, px + pw - 14 - 130, py + ph - 30, 130, 22, armed ? "Точно обнулить?" : "Обнулить XP", 103, armed);
 	}
 
 	private void art(DrawContext c, int i, int x, int y, int w, int h, float t) {
@@ -127,6 +130,15 @@ public class ArcadeScreen extends ArcadeBase {
 		if (id == 100) close();
 		else if (id == 101) mc.setScreen(new ShopScreen(this));
 		else if (id == 102) mc.setScreen(new QuestScreen(this));
+		else if (id == 103) {
+			// Двойное нажатие: первое просит подтверждение на 3 секунды, второе обнуляет баланс
+			if (System.nanoTime() < resetUntil) {
+				com.flyvisual.arcade.ArcadeStore.resetXp();
+				resetUntil = 0;
+			} else {
+				resetUntil = System.nanoTime() + 3_000_000_000L;
+			}
+		}
 		else if (id == 0) mc.setScreen(new CheckersScreen(this));
 		else if (id == 1) mc.setScreen(new ChessScreen(this));
 		else if (id == 2) mc.setScreen(new DurakScreen(this, 0));

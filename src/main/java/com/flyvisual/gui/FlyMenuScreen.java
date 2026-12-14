@@ -1051,8 +1051,17 @@ public class FlyMenuScreen extends Screen {
 				pill(ctx, px2 - 8 - 26, ry + 6, 26, 12, on);
 			} else {
 				String val = fit(s.format(), 70);
-				text(ctx, fit(label, px2 - px1 - 16 - textRenderer.getWidth(val) - 8), px1 + 8, ry + 3, MenuStyles.text());
-				textRight(ctx, val, px2 - 8, ry + 3, MenuStyles.textDim());
+				boolean hueRow = isHueSetting(s);
+				int swW = hueRow ? 18 : 0;
+				text(ctx, fit(label, px2 - px1 - 16 - textRenderer.getWidth(val) - 8 - swW), px1 + 8, ry + 3, MenuStyles.text());
+				textRight(ctx, val, px2 - 8 - swW, ry + 3, MenuStyles.textDim());
+				if (hueRow) {
+					// Окошко с выбранным цветом: видно, какой именно оттенок стоит
+					int cw = 14;
+					int cx = px2 - 8 - cw;
+					rr(ctx, cx - 1, ry + 2, cw + 2, 12, 4, 0xB0FFFFFF);
+					rr(ctx, cx, ry + 3, cw, 10, 3, 0xFF000000 | ColorUtil.hsv((float) s.get(), 0.9f, 1.0f));
+				}
 
 				int x1 = px1 + 8;
 				int x2 = px2 - 8;
@@ -1062,7 +1071,7 @@ public class FlyMenuScreen extends Screen {
 				float hv = an(ss, 2, sh ? 1.0f : 0.0f, dt, 18.0f);
 				double frac = (s.get() - s.getMin()) / (s.getMax() - s.getMin());
 				int fx = x1 + (int) Math.round(frac * (x2 - x1));
-				if (s.getName().endsWith("(hue)")) {
+				if (isHueSetting(s)) {
 					// Радужная дорожка: выбирай любой оттенок
 					for (int xx = x1; xx < x2; xx += 3) {
 						float hh = (xx - x1) / (float) (x2 - x1) * 360.0f;
@@ -1087,6 +1096,12 @@ public class FlyMenuScreen extends Screen {
 		extra = 1.0f;
 		unscissor(ctx);
 		beginPass(ctx);
+	}
+
+	/** Ползунок выбора оттенка: в названии есть (hue) или это «Custom color N». */
+	private static boolean isHueSetting(com.flyvisual.module.DoubleSetting s) {
+		String n = s.getName();
+		return n.endsWith("(hue)") || n.startsWith("Custom color ");
 	}
 
 	private static final int MROW = 20;
