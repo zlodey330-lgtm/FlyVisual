@@ -20,6 +20,13 @@ public final class CosmeticAnchor {
 	/** Старые модели были подогнаны под центр груди 1.125 (на 0.07 выше настоящего): сохраняем их вид. */
 	public static final float LEGACY_UP = 0.07f;
 
+	/** Поправки под фигуру 3D-персонажа (блоки): спина назад, голова выше, плечи выше. Ставит SkinModule, в остальных случаях 0. */
+	public static volatile float backExtra;
+	public static volatile float headExtra;
+	public static volatile float shoulderExtra;
+	/** Карточки предпросмотра рисуют обычную фигуру: поправки на это время не действуют. */
+	public static volatile boolean preview;
+
 	private CosmeticAnchor() {
 	}
 
@@ -33,16 +40,16 @@ public final class CosmeticAnchor {
 	 */
 	public static void body(MatrixStack ms, boolean sneak) {
 		if (sneak) {
-			ms.translate(0.0, (24.0f - 3.2f) * U / 16.0f - 0.125f, 0.0);
+			ms.translate(0.0, (24.0f - 3.2f) * U / 16.0f - 0.125f + (preview ? 0.0f : shoulderExtra), 0.0);
 			ms.multiply(RotationAxis.POSITIVE_X.rotation(0.5f));
 		} else {
-			ms.translate(0.0, 24.0f * U / 16.0f, 0.0);
+			ms.translate(0.0, 24.0f * U / 16.0f + (preview ? 0.0f : shoulderExtra), 0.0);
 		}
-		ms.translate(0.0, -HALF_H, -HALF_D);
+		ms.translate(0.0, -HALF_H, -HALF_D - (preview ? 0.0f : backExtra));
 	}
 
 	/** Высота центра головы над ногами для шляп и масок (старая формула давала +0.02 выше в приседе). */
 	public static double headCenter(PlayerEntity p, double eyeFallback) {
-		return crouching(p) ? HEAD_SNEAK : eyeFallback + 0.02;
+		return (crouching(p) ? HEAD_SNEAK : eyeFallback + 0.02) + (preview ? 0.0f : headExtra);
 	}
 }

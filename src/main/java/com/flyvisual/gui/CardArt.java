@@ -18,7 +18,7 @@ final class CardArt {
 	}
 
 	enum Kind {
-		HUD, WINGS, HAT, MASK, BACKPACK, PET, CROSSHAIR, TRAIL, JUMP, KILL, ESP, AURA, DAMAGE, SKY, CURSOR, SWING, STYLE, GLINT
+		HUD, WINGS, HAT, MASK, BACKPACK, PET, CROSSHAIR, TRAIL, JUMP, KILL, ESP, AURA, DAMAGE, SKY, CURSOR, SWING, STYLE, GLINT, SKIN3D
 	}
 
 	/** Какие настройки показываются карточками. null = обычная строка. */
@@ -40,6 +40,7 @@ final class CardArt {
 			case "Sky.Sky mode": return Kind.SKY;
 			case "Enchant Glint.Glint color": return Kind.GLINT;
 			case "Cosmetic Style.Cosmetic style": return Kind.STYLE;
+			case "Custom Skin.3D-персонаж": return Kind.SKIN3D;
 			case "Menu Cursor.Cursor style": return Kind.CURSOR;
 			case "Swing Animation.Swing style": return Kind.SWING;
 			default: return null;
@@ -103,15 +104,18 @@ final class CardArt {
 				doll(c, x + s / 2, y + 4, 1, (float) Math.sin(t * 3) * 1.5f);
 				com.flyvisual.module.impl.TargetHudModule.drawPreview(c, tr, idx, x + (s - TargetHudStyles.width(idx)) / 2, y + 40, 0.6f + 0.35f * (float) Math.sin(t * 2.0f));
 			}
-			case WINGS, HAT, MASK, BACKPACK, PET, ESP -> CardScene3d.draw(c, kind, idx, x, y, s, innerH(kind, s), t);
+			case WINGS, HAT, MASK, BACKPACK, PET, ESP, SKIN3D -> CardScene3d.draw(c, kind, idx, x, y, s, innerH(kind, s), t);
 			case STYLE -> {
-				// Один и тот же пример (крылья) в обоих стилях: Voxel слева по списку, HD справа
-				Boolean old = com.flyvisual.util.CosmeticStyle.force;
-				com.flyvisual.util.CosmeticStyle.force = idx == 1;
+				// Один и тот же герой в трёх стилях: Voxel (кубики), HD (гладкая модель), Shader (HD плюс живой свет и свечение)
+				Boolean oldF = com.flyvisual.util.CosmeticStyle.force;
+				Boolean oldS = com.flyvisual.util.CosmeticStyle.forceShader;
+				com.flyvisual.util.CosmeticStyle.force = idx >= 1;
+				com.flyvisual.util.CosmeticStyle.forceShader = idx >= 2;
 				try {
-					CardScene3d.draw(c, Kind.WINGS, 3, x, y, s, innerH(kind, s), t);
+					CardScene3d.draw(c, Kind.SKIN3D, 0, x, y, s, innerH(kind, s), t);
 				} finally {
-					com.flyvisual.util.CosmeticStyle.force = old;
+					com.flyvisual.util.CosmeticStyle.force = oldF;
+					com.flyvisual.util.CosmeticStyle.forceShader = oldS;
 				}
 			}
 			case CROSSHAIR -> {

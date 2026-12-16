@@ -15,7 +15,7 @@ public class FlySkinTextureMixin {
 	@Inject(method = "getSkinTexture", at = @At("HEAD"), cancellable = true, require = 0)
 	private void flyvisual$skin(CallbackInfoReturnable<Identifier> cir) {
 		SkinModule m = SkinModule.INSTANCE;
-		if (m != null && m.isEnabled() && (Object) this == MinecraftClient.getInstance().player) {
+		if (m != null && m.isEnabled() && m.pngMode() && (Object) this == MinecraftClient.getInstance().player) {
 			cir.setReturnValue(m.texture());
 		}
 	}

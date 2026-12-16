@@ -5,6 +5,9 @@ import com.flyvisual.module.impl.HatModule;
 import com.flyvisual.module.impl.MaskModule;
 import com.flyvisual.module.impl.TargetEspModule;
 import com.flyvisual.module.impl.WingsModule;
+import com.flyvisual.util.CharacterDraw;
+import com.flyvisual.util.CharacterModel;
+import com.flyvisual.util.Characters;
 import com.flyvisual.util.CosmeticAnchor;
 import com.flyvisual.util.Draw3d;
 import com.flyvisual.util.PetRenderer;
@@ -95,7 +98,9 @@ public final class CardScene3d {
 		float scale;
 		float yaw;
 		float focus;
-		boolean withHuman = kind != CardArt.Kind.PET;
+		boolean withHuman = kind != CardArt.Kind.PET && kind != CardArt.Kind.SKIN3D;
+		CosmeticAnchor.preview = true;
+		CharacterModel cm = null;
 		switch (kind) {
 			case HAT, MASK -> {
 				scale = side / 1.5f;
@@ -111,6 +116,17 @@ public final class CardScene3d {
 				scale = side / 2.0f;
 				yaw = 180.0f + 28.0f + t * 34.0f;
 				focus = 0.55f;
+			}
+			case SKIN3D -> {
+				try {
+					cm = CharacterDraw.model(idx, CharacterDraw.style());
+				} catch (Throwable e) {
+					cm = null;
+				}
+				float hgt = cm == null ? 2.0f : cm.heightPx * cm.fit * CosmeticAnchor.U / 16.0f;
+				scale = side / Math.max(2.1f, hgt * 1.12f);
+				yaw = 180.0f + 24.0f + t * 42.0f;
+				focus = hgt * 0.5f;
 			}
 			default -> {
 				scale = side / 2.35f;
@@ -138,6 +154,7 @@ public final class CardScene3d {
 			}
 			float air = 0.4f + 0.6f * smooth(t * 1.6f);
 			switch (kind) {
+				case SKIN3D -> skinCard(ms, cm, idx, t, yaw);
 				case ESP -> TargetEspModule.preview(ms, idx, t);
 				case WINGS -> WingsModule.previewDraw(ms, idx, t, air);
 				case HAT -> HatModule.preview(ms, SOLID, idx);
@@ -163,8 +180,49 @@ public final class CardScene3d {
 			}
 		}
 		ms.pop();
+		CosmeticAnchor.preview = false;
 		// Сбрасываем глубину внутри карточки: следующие элементы интерфейса рисуются как обычно
 		RenderSystem.clear(256, MinecraftClient.IS_SYSTEM_MAC);
+	}
+
+	private static final CharacterDraw.Env CARD_ENV = new CharacterDraw.Env();
+
+	/** Карточка 3D-персонажа: пока курсор на карточке, герой идёт, бегает и взмахивает рукой; свет закреплён за экраном. */
+	private static void skinCard(MatrixStack ms, CharacterModel cm, int idx, float t, float yawDeg) {
+		if (cm == null) return;
+		cm.custom = null;
+		cm.time = t + 0.5f;
+		boolean live = t > 0.0f;
+		cm.limbSpeed = live ? 0.65f : 0.0f;
+		cm.limbPos = t * 4.6f;
+		cm.run = live ? 0.4f : 0.0f;
+		float cyc = (t / 3.4f) % 1.0f;
+		cm.swing = live && cyc < 0.2f ? cyc / 0.2f : 0.0f;
+		cm.sneak = 0.0f;
+		cm.swim = 0.0f;
+		cm.use = 0.0f;
+		cm.air = 0.0f;
+		cm.vy = 0.0f;
+		cm.headYaw = 0.0f;
+		cm.headPitch = 0.0f;
+		cm.mainRight = true;
+		CharacterDraw.Env e = CARD_ENV;
+		double a = Math.toRadians(-yawDeg);
+		float c = (float) Math.cos(a);
+		float s = (float) Math.sin(a);
+		float[] l = {-0.45f, 0.8f, -0.5f};
+		float[] v = {0.0f, 0.12f, -1.0f};
+		e.lx = l[0] * c + l[2] * s;
+		e.ly = l[1];
+		e.lz = -l[0] * s + l[2] * c;
+		e.vx = v[0] * c + v[2] * s;
+		e.vy = v[1];
+		e.vz = -v[0] * s + v[2] * c;
+		float sc = CosmeticAnchor.U * cm.fit;
+		ms.push();
+		ms.scale(sc, sc, sc);
+		CharacterDraw.draw(cm, CharacterDraw.style(), ms, 1.0f, e, sc);
+		ms.pop();
 	}
 
 	/** Карточка магазина: kind 0 = эксклюзивная эмоция idx (0..2), kind 1 = предмет idx (0..5). t — время анимации. */
@@ -172,6 +230,7 @@ public final class CardScene3d {
 		ctx.draw();
 		MatrixStack ms = ctx.getMatrices();
 		float side = Math.min(w, h);
+		CosmeticAnchor.preview = true;
 		boolean head = kind == 1 && com.flyvisual.util.ExclusiveModels.isHead(idx);
 		float scale = kind == 0 ? side / 2.7f : head ? side / 1.5f : side / 2.35f;
 		float yaw = kind == 0 ? 180.0f + 50.0f + 18.0f * (float) Math.sin(t * 0.8f)
@@ -224,6 +283,7 @@ public final class CardScene3d {
 			}
 		}
 		ms.pop();
+		CosmeticAnchor.preview = false;
 		RenderSystem.clear(256, MinecraftClient.IS_SYSTEM_MAC);
 	}
 }

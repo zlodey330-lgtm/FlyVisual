@@ -29,6 +29,8 @@ public class PetModel {
 		public float ty;
 		public float tz;
 		public boolean visible = true;
+		/** Светящаяся часть (глаза, руны): рисуется без затемнения. Питомцы это поле не используют. */
+		public float glow;
 
 		/** Матрица части (4x4, по столбцам): из системы части в систему питомца. */
 		public final float[] world = new float[16];
