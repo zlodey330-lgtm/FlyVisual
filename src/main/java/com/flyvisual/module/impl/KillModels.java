@@ -116,7 +116,7 @@ final class KillModels {
 			g.push();
 			g.translate(0.0f, p.lift, 0.0f);
 			g.rotY(p.yaw);
-			float piv = Math.max(0.3f, hgt) * 0.42f;
+			float piv = Math.max(0.3f, hgt) * g.vPivot;
 			g.translate(0.0f, piv, 0.0f);
 			g.rotX(p.pitch);
 			g.rotZ(p.roll);
@@ -306,36 +306,88 @@ final class KillModels {
 		g.pop();
 	}
 
-	static void sceneHand(KillGfx g, float t, float hgt, float wid, int seed) {
-		float hs = hs(hgt);
-		float sink = 3.0f * hs * sm(1.5f, 3.1f, t);
-		float rise = eo(t / 0.9f);
-		float wy = -2.9f * hs * (1.0f - rise) + 0.10f * hs - sink;
-		float grab = sm(0.9f, 1.4f, t);
-		float curl = lerp(0.08f + 0.04f * sin(t * 9.0f), 0.72f, grab);
-		if (t > 1.4f && t < 2.8f) curl += 0.04f * sin(t * 15.0f);
-		float spread = 1.0f - grab;
-		float ground = (1.0f - sm(3.0f, 3.8f, t));
+	/** Сколько пальцы выступают вперёд от плоскости ладони при сжатии curl (для расчёта захвата). */
+	static float fingerReach(float curl) {
+		float c = cl(curl * 1.04f);
+		float[] seg = {0.17f * 1.1f, 0.125f * 1.1f, 0.10f * 1.1f};
+		float[] ang = {c * 1.25f, c * 1.5f, c * 1.05f};
+		float cum = 0.0f;
+		float z = 0.0f;
+		for (int j = 0; j < 3; j++) {
+			cum += ang[j];
+			z += seg[j] * sin(cum);
+		}
+		return z + 0.05f;
+	}
 
-		earth(g, 1.25f * hs * eo(t / 0.5f), sm(0.0f, 0.2f, t) * ground, seed);
-		cracks(g, eo(t / 0.6f), sm(0.0f, 0.2f, t) * ground, seed, 2.6f * hs);
+	/** Бугорок земли вокруг места, где рука выходит из-под земли. */
+	private static void mound(KillGfx g, float x, float z, float r, float alpha) {
+		if (alpha <= 0.02f || r <= 0.02f) return;
+		g.mat(0.12f, 0.085f, 0.06f, 1.0f);
+		g.ell(x, 0.0f, z, r, r * 0.38f, r, 3, 8);
+		g.mat(0.20f, 0.14f, 0.10f, 1.0f);
+		g.ell(x + r * 0.3f, 0.0f, z - r * 0.2f, r * 0.55f, r * 0.26f, r * 0.55f, 3, 6);
+	}
+
+	/**
+	 * Руки из земли хватают жертву за голени с двух сторон и утягивают под землю.
+	 * Пальцы сжимаются ровно до поверхности ног (расчёт по fingerReach), поэтому сквозь тело руки не проходят.
+	 */
+	static void sceneHand(KillGfx g, float t, float hgt, float wid, int seed) {
+		float sc = g.realVictim ? g.victimScale : 1.0f;
+		float hh = Math.max(0.4f, hgt) * sc;
+		float ww = Math.max(0.25f, wid) * sc;
+		float hs = Math.max(0.5f, Math.min(2.2f, hh / 1.8f));
+		float s = Math.max(0.28f, Math.min(1.1f, hh * 0.40f));
+		float half = Math.min(ww * 0.42f, hh * 0.20f);
+		float cMax = 0.50f;
+		float reach = fingerReach(cMax) * s;
+		float handX = half + reach + 0.012f;
+
+		float rise = eo((t - 0.30f) / 0.75f);
+		float closeU = sm(1.05f, 1.50f, t);
+		float pull = sm(1.65f, 3.35f, t);
+		pull = pull * pull * (3.0f - 2.0f * pull) * 0.35f + pull * 0.65f;
+		float sink = pull * (hh * 1.08f + 0.25f);
+		float ground = 1.0f - sm(3.9f, 4.4f, t);
+		float shake = sin(t * 31.0f) * 0.012f * sm(1.1f, 1.5f, t) * (1.0f - sm(2.6f, 3.2f, t));
+
+		// воронка и трещины: земля проседает вокруг жертвы
+		float pit = eo((t - 0.15f) / 0.9f) * (1.0f - sm(3.35f, 4.1f, t));
+		earth(g, (0.55f + 0.5f * pull) * hs * Math.max(0.5f, ww / 0.6f) * eo(t / 0.5f), sm(0.0f, 0.2f, t) * ground, seed);
+		if (pit > 0.02f) {
+			g.mat(0.015f, 0.01f, 0.012f, 1.0f);
+			g.disc(0.0f, 0.026f, 0.0f, (0.35f + 0.55f * pull) * hs * Math.max(0.5f, ww / 0.6f) * pit, 22);
+		}
+		cracks(g, eo(t / 0.6f), sm(0.0f, 0.2f, t) * ground, seed, 2.2f * hs);
 
 		Pose p = new Pose();
-		if (t < 1.25f) p.tremble(t, 1.0f);
-		else p.flail(t, sm(1.25f, 1.6f, t));
+		if (t < 1.1f) p.tremble(t, 1.0f);
+		else p.flail(t, sm(1.1f, 1.45f, t) * (1.0f - 0.55f * sm(2.5f, 3.3f, t)));
 		p.lift = -sink;
-		ghost(g, hgt, wid, p, g.in(sm(0.0f, 0.3f, t)) * (1.0f - sm(2.9f, 3.3f, t)));
+		p.roll += shake;
+		ghost(g, hgt, wid, p, g.in(sm(0.0f, 0.3f, t)) * (1.0f - sm(3.3f, 3.5f, t)));
 
-		g.push();
-		g.translate(0.0f, wy, -0.40f * hs);
-		g.rotZ(sin(t * 7.0f) * 0.03f * (1.0f - rise));
-		g.rotX(0.22f * sm(1.5f, 3.0f, t) - 0.12f * (1.0f - rise));
-		g.scale(2.1f * hs);
-		drawHand(g, curl, spread);
-		g.pop();
+		float wristY = lerp(-s * 2.9f, 0.20f * hh, rise) - sink;
+		float curl = lerp(0.05f + 0.03f * sin(t * 9.0f), cMax, closeU) + (closeU >= 1.0f ? 0.015f * sin(t * 17.0f) * (1.0f - sm(2.6f, 3.2f, t)) : 0.0f);
+		float spread = (1.0f - closeU) * 1.2f;
+		float handAlpha = 1.0f - sm(3.55f, 3.9f, t);
+		if (handAlpha > 0.02f) {
+			for (int side = -1; side <= 1; side += 2) {
+				g.push();
+				g.translate(side * handX, wristY, 0.03f * hh * (side > 0 ? 1.0f : -1.0f));
+				g.rotY(side < 0 ? 1.5708f : -1.5708f);
+				g.rotX(-0.10f * (1.0f - closeU));
+				g.scale(s);
+				drawHand(g, curl, spread);
+				g.pop();
+				mound(g, side * handX, 0.03f * hh * side * -1.0f, s * 0.42f * rise * ground, ground);
+			}
+		}
 
-		debris(g, t, 0.12f, 18, seed, 1.8f * hs, 3.4f, 0.09f * hs, ground);
-		debris(g, t, 1.65f, 10, seed + 9, 1.5f * hs, 2.6f, 0.07f * hs, ground);
+		debris(g, t, 0.30f, 16, seed, 1.5f * hs, 3.0f, 0.045f * hs, ground);
+		debris(g, t, 1.15f, 10, seed + 9, 1.3f * hs, 2.4f, 0.035f * hs, ground);
+		debris(g, t, 3.20f, 14, seed + 4, 1.4f * hs, 2.8f, 0.04f * hs, ground);
 	}
 
 	// ---------- Тёмный жнец ----------

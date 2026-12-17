@@ -33,7 +33,7 @@ import java.util.Map;
  */
 public class KillEffectModule extends Module {
 	private static final String[] EFFECTS = {"Гроб", "Молния", "Рука из земли", "Тёмный жнец", "Щупальца", "Ангел", "Паук",
-			"Падение на колени", "Каменная статуя", "Печать рун", "Пепел", "Случайный"};
+			"Падение на колени", "Каменная статуя", "Печать рун", "Пепел", "Сингулярность", "Бездна", "Случайный"};
 	private static final String[] TARGETS = {"Игроки и мобы", "Только игроки", "Только мобы"};
 	private static final String[] STYLES = {"Классика", "Золотой", "Чёрный", "Кровавый", "Ледяной", "Изумруд",
 			"Королевский", "Кость"};
@@ -59,6 +59,14 @@ public class KillEffectModule extends Module {
 		boolean shown;
 		/** Не удалось нарисовать настоящую модель: возвращаемся к призраку. */
 		boolean broken;
+		/** 0 двуногая модель (поза рук и ног), 1 любая другая (двигается тело целиком). */
+		int kind;
+		/** Высота точки вращения тела как доля роста. */
+		float pivot = 0.42f;
+		/** Высота над землёй в момент смерти (летающие и прыгающие) и время падения до начала эффекта. */
+		float air;
+		float fallT;
+		boolean flier;
 	}
 
 	/** Что нарисовать после сцены: модель убитого и её матрица. */
@@ -119,6 +127,8 @@ public class KillEffectModule extends Module {
 	private final DoubleSetting size = addSetting("Size", 1.0, 0.5, 2.0, 0.1);
 
 	private final Map<Integer, Tracked> tracked = new HashMap<>();
+	/** Уже сыгранные смерти: id убитого -> тик, до которого его не берём снова (удары по телу эффект не повторяют). */
+	private final Map<Integer, Long> done = new HashMap<>();
 	private final List<Fx> list = new ArrayList<>();
 	private final Draw3d solid = new Draw3d(false);
 	private final Draw3d glow = new Draw3d(true);
@@ -140,7 +150,8 @@ public class KillEffectModule extends Module {
 		AttackEntityCallback.EVENT.register(com.flyvisual.util.Guard.attack("KillEffectModule", (player, world, hand, entity, hitResult) -> {
 			if (world.isClient() && isEnabled() && player == MinecraftClient.getInstance().player
 					&& entity instanceof LivingEntity le && le != player && !(le instanceof ArmorStandEntity)
-					&& matches(le)) {
+					&& matches(le) && !le.isDead() && le.getHealth() > 0.0f && le.deathTime <= 0 && !isDone(le.getId())
+					&& !isVictim(le)) {
 				Tracked t = tracked.computeIfAbsent(le.getId(), k -> new Tracked());
 				t.entity = le;
 				t.lastHit = tick;
@@ -151,6 +162,18 @@ public class KillEffectModule extends Module {
 			return ActionResult.PASS;
 		}));
 		WorldRenderEvents.AFTER_ENTITIES.register(com.flyvisual.util.Guard.afterEntities("KillEffectModule", this::render));
+	}
+
+	private boolean isDone(int id) {
+		Long until = done.get(id);
+		return until != null && until > tick;
+	}
+
+	private boolean isVictim(Entity e) {
+		for (int i = 0; i < list.size(); i++) {
+			if (list.get(i).victim == e) return true;
+		}
+		return false;
 	}
 
 	private boolean matches(LivingEntity le) {
@@ -166,15 +189,18 @@ public class KillEffectModule extends Module {
 		if (client.player == null || client.world == null) {
 			tracked.clear();
 			list.clear();
+			done.clear();
 			return;
 		}
+		if ((tick & 63) == 0 && !done.isEmpty()) done.values().removeIf(v -> v <= tick);
 		Iterator<Tracked> it = tracked.values().iterator();
 		while (it.hasNext()) {
 			Tracked t = it.next();
 			LivingEntity e = t.entity;
 			boolean dead = e.isDead() || e.getHealth() <= 0.0f;
 			if (dead) {
-				if (isEnabled() && matches(e)) {
+				if (isEnabled() && matches(e) && !isDone(e.getId()) && !isVictim(e)) {
+					done.put(e.getId(), tick + 600L);
 					try {
 						spawn(client, t);
 					} catch (Throwable fxErr) {
@@ -247,8 +273,40 @@ public class KillEffectModule extends Module {
 		double dz = t.z - client.player.getZ();
 		f.toPlayer = (float) Math.atan2(-dx, -dz);
 		f.coffinYaw = (float) Math.atan2(-dz, dx);
+		classify(client, f, le, t.y);
 		list.add(f);
 		if (list.size() > 5) list.remove(0);
+	}
+
+	private static final java.util.Set<net.minecraft.entity.EntityType<?>> FLIERS = java.util.Set.of(
+			net.minecraft.entity.EntityType.BAT, net.minecraft.entity.EntityType.BEE, net.minecraft.entity.EntityType.ALLAY,
+			net.minecraft.entity.EntityType.VEX, net.minecraft.entity.EntityType.BLAZE, net.minecraft.entity.EntityType.GHAST,
+			net.minecraft.entity.EntityType.PHANTOM, net.minecraft.entity.EntityType.ENDER_DRAGON,
+			net.minecraft.entity.EntityType.WITHER, net.minecraft.entity.EntityType.PARROT);
+
+	/** Определяет тип тела жертвы и высоту над землёй: от этого зависят падение и поза в эффектах. */
+	private void classify(MinecraftClient client, Fx f, LivingEntity le, double entityY) {
+		f.kind = 1;
+		f.pivot = 0.5f;
+		try {
+			net.minecraft.client.render.entity.EntityRenderer<?> r = client.getEntityRenderDispatcher().getRenderer(le);
+			if (r instanceof net.minecraft.client.render.entity.LivingEntityRenderer<?, ?> lr
+					&& lr.getModel() instanceof net.minecraft.client.render.entity.model.BipedEntityModel<?>) {
+				f.kind = 0;
+				f.pivot = le.getType() == net.minecraft.entity.EntityType.ENDERMAN ? 0.55f : 0.42f;
+			}
+		} catch (Throwable ignored) {
+			f.kind = 1;
+			f.pivot = 0.5f;
+		}
+		f.flier = FLIERS.contains(le.getType());
+		boolean wet = le.isTouchingWater() || le.isInLava();
+		double air = wet ? 0.0 : Math.max(0.0, Math.min(8.0, entityY - f.y));
+		if (air > 0.35) {
+			f.air = (float) air;
+			f.fallT = (float) Math.sqrt(2.0 * air / 9.8) + 0.12f;
+			f.life += f.fallT;
+		}
 	}
 
 	private void render(WorldRenderContext context) {
@@ -396,9 +454,20 @@ public class KillEffectModule extends Module {
 		g.vh = f.victim != null ? Math.max(0.3f, f.victim.getHeight()) : f.hgt;
 		g.vw = f.victim != null ? Math.max(0.2f, f.victim.getWidth()) : f.wid;
 		g.victimScale = Math.min(1.0f, 3.0f / Math.max(g.vh, g.vw));
+		g.vKind = f.kind;
+		g.vPivot = f.pivot;
 		g.translate(gx, gy, gz);
 		float hgt = f.hgt;
 		float wid = f.wid;
+		if (f.fallT > 0.0f) {
+			if (t < f.fallT) {
+				g.rotY(f.toPlayer);
+				g.scale(sz);
+				KillFx3.sceneFall(g, t, f.fallT, f.air / sz, f.flier, hgt, wid, f.seed);
+				return;
+			}
+			t -= f.fallT;
+		}
 		switch (f.effect) {
 			case 0 -> {
 				g.rotY(f.coffinYaw);
@@ -421,6 +490,8 @@ public class KillEffectModule extends Module {
 					case 8 -> KillFx2.sceneCrumble(g, t, hgt, wid, f.seed, false);
 					case 9 -> KillFx2.sceneRunes(g, t, hgt, wid, f.seed);
 					case 10 -> KillFx2.sceneCrumble(g, t, hgt, wid, f.seed, true);
+					case 11 -> KillFx3.sceneSingularity(g, t, hgt, wid, f.seed);
+					case 12 -> KillFx3.sceneAbyss(g, t, hgt, wid, f.seed);
 					default -> KillModels.sceneSpider(g, t, hgt, wid, f.seed);
 				}
 			}

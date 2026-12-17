@@ -19,10 +19,10 @@ final class KillFx2 {
 	private KillFx2() {
 	}
 
-	static final float[] LIFE = {4.9f, 6.0f, 5.6f, 5.8f};
-	static final int COLLAPSE = 0, STONE = 1, RUNES = 2, ASH = 3;
+	static final float[] LIFE = {4.9f, 6.0f, 5.6f, 5.8f, 5.3f, 5.2f};
+	static final int COLLAPSE = 0, STONE = 1, RUNES = 2, ASH = 3, SINGULARITY = 4, ABYSS = 5;
 
-	private static float al(float a) {
+	static float al(float a) {
 		return Math.max(0.0f, Math.min(0.97f, a));
 	}
 
@@ -41,7 +41,7 @@ final class KillFx2 {
 			g.rotX(lean);
 			float sc = g.victimScale;
 			g.scale(sc, sc, sc);
-			g.translate(0.0f, -Math.max(0.3f, hgt) * 0.42f, 0.0f);
+			g.translate(0.0f, -Math.max(0.3f, hgt) * g.vPivot, 0.0f);
 			System.arraycopy(ps, 0, g.vPose, 0, 10);
 			g.vPoseOn = true;
 			g.victim(alpha, false);
@@ -62,6 +62,51 @@ final class KillFx2 {
 		KillModels.ghost(g, hgt, wid, p, alpha);
 	}
 
+	/**
+	 * Общий вариант актёра для любых моделей: положение, наклоны и неравномерный масштаб вокруг точки вращения.
+	 * hip — высота точки вращения над землёй; ps может быть null (без позы конечностей).
+	 */
+	static void actorG(KillGfx g, float hgt, float wid, float px, float hip, float pz, float yaw, float roll, float lean,
+					   float sx, float sy, float sz, float[] ps, float alpha) {
+		if (alpha <= 0.02f) return;
+		if (g.realVictim) {
+			g.push();
+			g.translate(px, hip, pz);
+			g.rotY(yaw);
+			g.rotZ(roll);
+			g.rotX(lean);
+			float sc = g.victimScale;
+			g.scale(sc * sx, sc * sy, sc * sz);
+			g.translate(0.0f, -Math.max(0.3f, hgt) * g.vPivot, 0.0f);
+			if (ps != null) {
+				System.arraycopy(ps, 0, g.vPose, 0, 10);
+				g.vPoseOn = true;
+			}
+			g.victim(alpha, false);
+			g.pop();
+			return;
+		}
+		KillModels.Pose p = new KillModels.Pose();
+		p.yaw = yaw;
+		p.pitch = lean;
+		p.roll = roll;
+		p.lift = hip - 0.75f * Math.max(0.3f, hgt) / 1.8f;
+		if (ps != null) {
+			p.head = ps[0];
+			p.armRx = ps[2];
+			p.armRz = ps[3];
+			p.armLx = ps[4];
+			p.armLz = ps[5];
+			p.legR = ps[6];
+			p.legL = ps[8];
+		}
+		g.push();
+		g.translate(px, 0.0f, pz);
+		g.scale(sx, sy, sz);
+		KillModels.ghost(g, hgt, wid, p, alpha);
+		g.pop();
+	}
+
 	/** Угол ног, при котором стопы стоят на земле, если таз на высоте hip, а корпус наклонён на lean. */
 	private static float plant(float hip, float legLen, float lean) {
 		float v = (float) Math.acos(Math.max(-1.0f, Math.min(1.0f, hip / Math.max(0.2f, legLen))));
@@ -70,14 +115,14 @@ final class KillFx2 {
 	}
 
 	/** Клуб пыли. */
-	private static void dust(KillGfx g, float x, float y, float z, float r, float alpha, float tone) {
+	static void dust(KillGfx g, float x, float y, float z, float r, float alpha, float tone) {
 		if (alpha <= 0.02f) return;
 		g.emissive = false;
 		g.mat(0.50f * tone, 0.45f * tone, 0.40f * tone, al(alpha));
 		g.ell(x, y, z, r, r * 0.72f, r, 4, 6);
 	}
 
-	private static void dustRing(KillGfx g, float t, float t0, int n, int seed, float radius, float life, float tone) {
+	static void dustRing(KillGfx g, float t, float t0, int n, int seed, float radius, float life, float tone) {
 		float age = t - t0;
 		if (age < 0.0f || age > life) return;
 		float u = age / life;
@@ -89,7 +134,7 @@ final class KillFx2 {
 		}
 	}
 
-	private static void contactShadow(KillGfx g, float r, float alpha) {
+	static void contactShadow(KillGfx g, float r, float alpha) {
 		if (alpha <= 0.02f) return;
 		g.emissive = false;
 		g.mat(0.0f, 0.0f, 0.0f, al(alpha));
@@ -98,10 +143,10 @@ final class KillFx2 {
 
 	// ---------- 1. Падение на колени ----------
 
-	static void sceneCollapse(KillGfx g, float t, float hgt, float wid, int seed) {
+	private static void bipedCollapse(KillGfx g, float t, float hgt, float wid, int seed) {
 		float hs = hs(hgt);
 		float sc = g.realVictim ? g.victimScale : 1.0f;
-		float leg = Math.max(0.3f, hgt) * 0.42f * sc;
+		float leg = Math.max(0.3f, hgt) * g.vPivot * sc;
 		float proneHip = 0.255f * (Math.max(0.3f, hgt) / 1.8f) * sc;
 
 		float flinch = sm(0.0f, 0.12f, t) * (1.0f - sm(0.12f, 0.42f, t));
@@ -142,6 +187,59 @@ final class KillFx2 {
 		float vis = t < 4.1f ? 1.0f : 0.0f;
 		actor(g, hgt, wid, hip, lean, 0.28f, 0.0f, ps, vis);
 
+		collapseFx(g, t, hs, seed, tImp);
+	}
+
+	static void sceneCollapse(KillGfx g, float t, float hgt, float wid, int seed) {
+		if (g.vKind == 0) bipedCollapse(g, t, hgt, wid, seed);
+		else bodyCollapse(g, t, hgt, wid, seed);
+	}
+
+	/**
+	 * Падение для любого существа (четвероногие, летающие, пауки, слаймы): ноги сгибать нельзя, поэтому тело целиком
+	 * приседает, затем опрокидывается через нижнюю кромку, как твёрдый брусок. Высота центра считается по габаритам,
+	 * поэтому тело всегда лежит на земле и не уходит в неё. Плоские существа (пауки, черепахи) переворачиваются на спину.
+	 */
+	private static void bodyCollapse(KillGfx g, float t, float hgt, float wid, int seed) {
+		float hs = hs(hgt);
+		float sc = g.realVictim ? g.victimScale : 1.0f;
+		float hH = Math.max(0.3f, hgt) * sc;
+		float wW = Math.max(0.2f, wid) * sc;
+		boolean flat = wW > hH * 0.95f;
+		float side = (seed & 1) == 0 ? 1.0f : -1.0f;
+		float tImp = 1.55f + 0.80f;
+
+		float flinch = sm(0.0f, 0.12f, t) * (1.0f - sm(0.12f, 0.42f, t));
+		float buckle = sm(0.30f, 1.05f, t);
+		float fall = cl((t - 1.55f) / 0.80f);
+		float fallE = fall * fall;
+		float after = Math.max(0.0f, t - tImp);
+		float bounce = (float) (Math.exp(-after * 7.0f) * Math.abs(Math.sin(after * 12.0f)));
+
+		float sy = lerp(1.0f, 0.82f, buckle) + 0.05f * flinch;
+		float sxz = lerp(1.0f, 1.07f, buckle);
+		sy = lerp(sy, 0.93f, sm(1.8f, 2.4f, t));
+		sxz = lerp(sxz, 1.03f, sm(1.8f, 2.4f, t));
+		float angMax = flat ? 3.1416f : 1.5708f;
+		float ang = angMax * fallE - 0.05f * bounce;
+		float hy = hH * 0.5f * sy;
+		float hx = wW * 0.5f * sxz;
+		float vertical = hy * (float) Math.abs(Math.cos(ang)) + hx * (float) Math.abs(Math.sin(ang));
+		if (flat) vertical = Math.max(vertical, hx * 0.8f);
+		float hip = vertical + 0.03f * hH * bounce;
+		float drift = side * 0.45f * hy * sin(Math.min(ang, 1.5708f));
+		float sway = sin(t * 3.1f) * 0.02f * hH * buckle * (1.0f - sm(1.4f, 1.8f, t));
+		float roll = -side * ang + sin(t * 2.3f) * 0.03f * buckle * (1.0f - fall);
+		float lean = -0.10f * flinch + 0.05f * buckle;
+		float hop = 0.05f * hH * flinch;
+
+		contactShadow(g, 0.62f * hs * (0.5f + 0.5f * sm(0.8f, 2.4f, t)), 0.32f * sm(0.5f, 2.4f, t) * (1.0f - sm(4.0f, 4.3f, t)));
+		float vis = t < 4.1f ? 1.0f : 0.0f;
+		actorG(g, hgt, wid, drift + sway, hip + hop, 0.0f, 0.15f * side, roll, lean, sxz, sy, sxz, null, vis);
+		collapseFx(g, t, hs, seed, tImp);
+	}
+
+	private static void collapseFx(KillGfx g, float t, float hs, int seed, float tImp) {
 		dustRing(g, t, 0.95f, 8, seed, 0.9f * hs, 1.0f, 1.0f);
 		dustRing(g, t, tImp, 14, seed + 5, 1.5f * hs, 1.3f, 1.1f);
 
@@ -267,7 +365,7 @@ final class KillFx2 {
 	static void sceneCrumble(KillGfx g, float t, float hgt, float wid, int seed, boolean ash) {
 		float hs = hs(hgt);
 		float sc = g.realVictim ? g.victimScale : 1.0f;
-		float standHip = Math.max(0.3f, hgt) * 0.42f * sc;
+		float standHip = Math.max(0.3f, hgt) * g.vPivot * sc;
 		float cover = ash ? 2.6f : 2.2f;
 		float tBreak = ash ? 3.4f : 3.9f;
 		float life = ash ? LIFE[ASH] : LIFE[STONE];
@@ -459,7 +557,7 @@ final class KillFx2 {
 	static void sceneRunes(KillGfx g, float t, float hgt, float wid, int seed) {
 		float hs = hs(hgt);
 		float sc = g.realVictim ? g.victimScale : 1.0f;
-		float standHip = Math.max(0.3f, hgt) * 0.42f * sc;
+		float standHip = Math.max(0.3f, hgt) * g.vPivot * sc;
 		float tV = 3.7f;
 		float appear = eo(t / 0.9f);
 		float end = sm(tV, 4.6f, t);
