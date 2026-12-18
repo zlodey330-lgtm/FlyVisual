@@ -2,6 +2,7 @@ package com.flyvisual.module.impl;
 
 import com.flyvisual.gui.EmoteScreen;
 import com.flyvisual.hud.Notifications;
+import com.flyvisual.util.EmotePoses;
 import com.flyvisual.module.DoubleSetting;
 import com.flyvisual.module.Module;
 import com.flyvisual.util.Draw3d;
@@ -31,13 +32,28 @@ import org.lwjgl.glfw.GLFW;
  * Позы накладываются в PlayerEntityModelMixin.
  */
 public class EmoteModule extends Module {
-	public static final String[] NAMES = {"Сикс сэвен", "Танец", "Приветствие", "Хлопки", "Раздумье", "Поклон", "Робот",
-			"Звезда", "Бокс", "Сердце", "Смех", "Пожать плечами", "Мунвок", "Флосс", "Отжимания", "Танец Пенивайза", "Пируэт", "Парящий герой", "Рок-звезда"};
-	/** Первая эксклюзивная эмоция (покупается в магазине мини-игр). */
+	private static final String[] BASE_NAMES = {"Сикс сэвен", "Танец", "Приветствие", "Хлопки", "Раздумье", "Поклон", "Робот",
+			"Звезда", "Бокс", "Сердце", "Смех", "Пожать плечами", "Мунвок", "Флосс", "Отжимания", "Танец Пенивайза"};
+	/** Первая эксклюзивная эмоция (получается в магазине мини-игр или за квесты). */
 	public static final int PREMIUM = 16;
-	public static final String[] PREMIUM_IDS = {"emote_pirouette", "emote_hero", "emote_rock"};
+	/** Все эмоции: обычные, затем эксклюзивные из EmotePoses. */
+	public static final String[] NAMES = joinNames(BASE_NAMES, EmotePoses.NAMES);
+	public static final String[] PREMIUM_IDS = EmotePoses.IDS;
+	private static final float[] BASE_DURATIONS = {6.0f, 5.0f, 3.0f, 4.0f, 4.0f, 4.5f, 6.0f, 4.0f, 4.0f, 4.0f, 4.0f, 3.0f, 5.0f, 5.0f, 9.0f, 9.5f};
 	/** Длительность каждой эмоции в секундах при скорости 1.0. */
-	private static final float[] DURATIONS = {6.0f, 5.0f, 3.0f, 4.0f, 4.0f, 4.5f, 6.0f, 4.0f, 4.0f, 4.0f, 4.0f, 3.0f, 5.0f, 5.0f, 9.0f, 9.5f, 8.0f, 7.5f, 8.5f};
+	private static final float[] DURATIONS = joinDur(BASE_DURATIONS, EmotePoses.DURATION);
+
+	private static String[] joinNames(String[] a, String[] b) {
+		String[] r = java.util.Arrays.copyOf(a, a.length + b.length);
+		System.arraycopy(b, 0, r, a.length, b.length);
+		return r;
+	}
+
+	private static float[] joinDur(float[] a, float[] b) {
+		float[] r = java.util.Arrays.copyOf(a, a.length + b.length);
+		System.arraycopy(b, 0, r, a.length, b.length);
+		return r;
+	}
 	private static final int PUSHUP = 14;
 
 	private final KeyBinding key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -124,11 +140,13 @@ public class EmoteModule extends Module {
 	}
 
 	/** Запускает эмоцию номер i и при необходимости переключает камеру на вид сзади. */
+	private static long lastQuestEmote;
+
 	public void start(int i) {
 		MinecraftClient client = mc();
 		if (client == null || client.player == null || i < 0 || i >= NAMES.length) return;
 		if (i >= PREMIUM && !com.flyvisual.arcade.ArcadeStore.owns(PREMIUM_IDS[i - PREMIUM])) {
-			Notifications.push("Эмоция куплена в магазине мини-игр", true);
+			Notifications.push("Эта эмоция ещё не получена: её можно купить в магазине мини-игр или взять наградой за квест", true);
 			return;
 		}
 
@@ -138,6 +156,14 @@ public class EmoteModule extends Module {
 		index = i;
 		startNanos = System.nanoTime();
 		Notifications.push("Эмоция: " + NAMES[i], true);
+		long nowMs = System.currentTimeMillis();
+		if (nowMs - lastQuestEmote > 4000L || nowMs < lastQuestEmote) {
+			lastQuestEmote = nowMs;
+			try {
+				com.flyvisual.arcade.QuestStore.onEmote(NAMES[i]);
+			} catch (Throwable ignored) {
+			}
+		}
 
 		Perspective current = client.options.getPerspective();
 		if (autoThird.getBool() && current == Perspective.FIRST_PERSON) {

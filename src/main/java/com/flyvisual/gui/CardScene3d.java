@@ -231,7 +231,7 @@ public final class CardScene3d {
 		MatrixStack ms = ctx.getMatrices();
 		float side = Math.min(w, h);
 		CosmeticAnchor.preview = true;
-		boolean head = kind == 1 && com.flyvisual.util.ExclusiveModels.isHead(idx);
+		boolean head = kind == 1 && com.flyvisual.util.ExclusiveModels.isHead(Math.max(0, Math.min(com.flyvisual.util.ExclusiveModels.IDS.length - 1, idx)));
 		float scale = kind == 0 ? side / 2.7f : head ? side / 1.5f : side / 2.35f;
 		float yaw = kind == 0 ? 180.0f + 50.0f + 18.0f * (float) Math.sin(t * 0.8f)
 				: head ? 180.0f + 20.0f + 14.0f * (float) Math.sin(t * 1.3f) : 28.0f + t * 48.0f;
@@ -248,7 +248,7 @@ public final class CardScene3d {
 			hm.limbSpeed = 0.0f;
 			hm.sneak = 0.0f;
 			if (kind == 0) {
-				int k = Math.max(0, Math.min(2, idx));
+				int k = Math.max(0, Math.min(com.flyvisual.util.EmotePoses.COUNT - 1, idx));
 				float dur = com.flyvisual.util.EmotePoses.DURATION[k];
 				float te = t % dur;
 				float[] p = new float[18];
@@ -272,8 +272,14 @@ public final class CardScene3d {
 				hm.draw(ms, SOLID, 1.0f);
 				ms.pop();
 				SOLID.flush();
-				com.flyvisual.arcade.ShopRender.item(ms, SOLID, Math.max(0, Math.min(5, idx)), false, 1.0f, -1, 0.0f, 0.0f);
-				SOLID.flush();
+				int it = Math.max(0, Math.min(com.flyvisual.util.ExclusiveModels.IDS.length - 1, idx));
+				if (com.flyvisual.util.ExclusiveModels.slot(it) == 2) {
+					com.flyvisual.util.AuraFx.draw(it - com.flyvisual.arcade.ShopRender.AURA_FIRST, ms, ADD, t, 1.0f);
+					ADD.flush();
+				} else {
+					com.flyvisual.arcade.ShopRender.item(ms, SOLID, it, false, 1.0f, -1, 0.0f, 0.0f);
+					SOLID.flush();
+				}
 			}
 		} catch (Throwable e) {
 			try {

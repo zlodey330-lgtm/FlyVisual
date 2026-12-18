@@ -175,6 +175,7 @@ public final class ModuleManager {
 		MODULES.add(new BackpackModule());
 		com.flyvisual.arcade.ShopRender.init();
 		com.flyvisual.arcade.KillTracker.init();
+		com.flyvisual.arcade.QuestTracker.init();
 		MODULES.add(new MaskModule());
 		MODULES.add(new WingsModule());
 		hitColor = new HitColorModule();

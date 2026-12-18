@@ -6,18 +6,46 @@ package com.flyvisual.util;
  * Спинные: начало в середине спины на поверхности корпуса, спина в -Z, Y вверх.
  */
 public final class ExclusiveModels {
-	public static final String[] NAMES = {"Тиара балерины", "Лебединые перья", "Маска героя", "Плащ героя", "Ирокез-пламя", "Гитара рок-звезды"};
-	public static final String[] IDS = {"item_tiara", "item_swan", "item_mask", "item_cape", "item_mohawk", "item_guitar"};
+	public static final String[] NAMES = {"Тиара балерины", "Лебединые перья", "Маска героя", "Плащ героя", "Ирокез-пламя", "Гитара рок-звезды",
+			"Корона короля", "Рога демона", "Нимб", "Шляпа волшебника", "Катана", "Реактивный ранец", "Колчан", "Часовой механизм",
+			"Золотые кольца", "Огненный вихрь", "Звёздная пыль", "Лепестки сакуры", "Грозовая аура"};
+	public static final String[] IDS = {"item_tiara", "item_swan", "item_mask", "item_cape", "item_mohawk", "item_guitar",
+			"item_crown", "item_horns", "item_halo", "item_wizard", "item_katana", "item_jetpack", "item_quiver", "item_gear",
+			"item_a_rings", "item_a_flame", "item_a_stars", "item_a_sakura", "item_a_storm"};
+	/** Куда надевается предмет: 0 голова, 1 спина, 2 аура (эффект вокруг тела). */
+	private static final int[] SLOT = {0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2};
+	public static final String[] SLOT_KEYS = {"head", "back", "aura"};
 	public static final String[] DESC = {
 			"Серебряная диадема с сапфиром и лунными зубцами. К эмоции «Пируэт».",
 			"Веер белых перьев с розовым отливом, раскрывается за спиной. К эмоции «Пируэт».",
 			"Синяя маска с золотой окантовкой и острыми уголками. К эмоции «Парящий герой».",
 			"Алый плащ с золотой каймой и эмблемой, плавно расходится книзу. К эмоции «Парящий герой».",
 			"Огненный гребень от лба до затылка, от красного до жёлтого. К эмоции «Рок-звезда».",
-			"Электрогитара на лямке за спиной, красный корпус и хромированная фурнитура. К эмоции «Рок-звезда»."};
+			"Электрогитара на лямке за спиной, красный корпус и хромированная фурнитура. К эмоции «Рок-звезда».",
+			"Золотой обруч с восемью зубцами, арками, рубином, сапфиром и изумрудом, внутри бархат.",
+			"Два изогнутых рога от чёрно-багрового основания до костяных кончиков.",
+			"Светящийся золотой обруч над головой с четырьмя звёздными лучами.",
+			"Остроконечная шляпа с изгибом, звёздами, луной и широкими полями.",
+			"Катана в чёрных лакированных ножнах, рукоять с оплёткой, золотая цуба.",
+			"Два баллона с красной полосой, сопла, пульт с огоньками и крепёжные ремни.",
+			"Кожаный колчан с пятью стрелами и пёстрым оперением.",
+			"Латунная шестерня с окошками, две малых шестерёнки и голубой кристалл на оси.",
+			"Три золотых кольца вращаются вокруг тела под разными углами, вспыхивают искры.",
+			"Спираль живого огня поднимается вокруг тела, вверх летят искры.",
+			"Звёзды разных размеров кружат вокруг и мерцают голубым и фиолетовым светом.",
+			"Лепестки сакуры плавно кружатся и опускаются вокруг тебя.",
+			"Грозовая туча над головой, ветвистые молнии бьют вокруг, по земле пробегают разряды."};
 	/** true — предмет на голове, false — на спине. */
 	public static boolean isHead(int i) {
-		return i == 0 || i == 2 || i == 4;
+		return slot(i) == 0;
+	}
+
+	public static int slot(int i) {
+		return SLOT[Math.max(0, Math.min(SLOT.length - 1, i))];
+	}
+
+	public static String slotKey(int i) {
+		return SLOT_KEYS[slot(i)];
 	}
 
 	private static final VoxelPart[] CACHE = new VoxelPart[NAMES.length];
@@ -25,6 +53,7 @@ public final class ExclusiveModels {
 	private ExclusiveModels() {
 	}
 
+	/** Модель предмета; для аур (слот 2) её нет — их рисует AuraFx. */
 	public static VoxelPart get(int i) {
 		i = Math.max(0, Math.min(NAMES.length - 1, i));
 		if (CACHE[i] == null) {
@@ -34,7 +63,16 @@ public final class ExclusiveModels {
 				case 2 -> mask();
 				case 3 -> cape();
 				case 4 -> mohawk();
-				default -> guitar();
+				case 5 -> guitar();
+				case 6 -> ExclusiveModels2.crown();
+				case 7 -> ExclusiveModels2.horns();
+				case 8 -> ExclusiveModels2.halo();
+				case 9 -> ExclusiveModels2.wizard();
+				case 10 -> ExclusiveModels2.katana();
+				case 11 -> ExclusiveModels2.jetpack();
+				case 12 -> ExclusiveModels2.quiver();
+				case 13 -> ExclusiveModels2.gear();
+				default -> null;
 			};
 		}
 		return CACHE[i];

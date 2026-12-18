@@ -2,6 +2,7 @@ package com.flyvisual.arcade;
 
 import com.flyvisual.module.ModuleManager;
 import com.flyvisual.module.impl.EmoteModule;
+import com.flyvisual.util.AuraFx;
 import com.flyvisual.util.CosmeticAnchor;
 import com.flyvisual.util.Draw3d;
 import com.flyvisual.util.EmoteFx;
@@ -26,6 +27,8 @@ import net.minecraft.world.LightType;
 public final class ShopRender {
 	private static final Draw3d SOLID = new Draw3d(false);
 	private static final Draw3d ADD = new Draw3d(true, true);
+	/** Номер первой ауры в списке предметов. */
+	public static final int AURA_FIRST = 14;
 	private static boolean failed;
 	private static boolean inited;
 
@@ -43,7 +46,7 @@ public final class ShopRender {
 		String id = ArcadeStore.get().chosen.get(slot);
 		if (id == null || !ArcadeStore.owns(id)) return -1;
 		for (int i = 0; i < ExclusiveModels.IDS.length; i++) {
-			if (ExclusiveModels.IDS[i].equals(id)) return i;
+			if (ExclusiveModels.IDS[i].equals(id)) return ExclusiveModels.slotKey(i).equals(slot) ? i : -1;
 		}
 		return -1;
 	}
@@ -72,9 +75,10 @@ public final class ShopRender {
 
 		int head = chosen("head");
 		int back = chosen("back");
+		int aura = chosen("aura");
 		EmoteModule em = ModuleManager.emotes();
 		boolean prem = em != null && em.premiumActive();
-		if (head < 0 && back < 0 && !prem) return;
+		if (head < 0 && back < 0 && aura < 0 && !prem) return;
 
 		float td = context.tickDelta();
 		Vec3d pp = player.getLerpedPos(td);
@@ -99,6 +103,15 @@ public final class ShopRender {
 		SOLID.flush();
 		ms.pop();
 
+		if (aura >= 0) {
+			ms.push();
+			ms.translate(pp.x - cam.x, pp.y - cam.y, pp.z - cam.z);
+			float at = (float) ((System.nanoTime() / 1_000_000L) % 600_000L) / 1000.0f;
+			AuraFx.draw(aura - AURA_FIRST, ms, ADD, at, sneak ? 0.7f : 1.0f);
+			ms.pop();
+			ADD.flush();
+		}
+
 		if (prem && ef > 0.01f) {
 			ms.push();
 			ms.translate(pp.x - cam.x, pp.y - cam.y, pp.z - cam.z);
@@ -115,6 +128,7 @@ public final class ShopRender {
 	 */
 	public static void item(MatrixStack ms, Draw3d d, int item, boolean sneak, float light, int ek, float t, float f) {
 		VoxelPart part = ExclusiveModels.get(item);
+		if (part == null) return;
 		ms.push();
 		float[] p = null;
 		if (ek >= 0 && f > 0.001f) {
@@ -136,6 +150,9 @@ public final class ShopRender {
 			if (item == 5) {
 				ms.translate(0.02f, -0.06f, -0.1f);
 				ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-24.0f));
+			} else if (item == 10) {
+				ms.translate(0.0f, 0.02f, -0.07f);
+				ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(38.0f));
 			}
 		}
 		part.draw(ms, d, light, 1.0f);

@@ -45,6 +45,18 @@ public final class ArcadeStore {
 		public List<String> questClaimed = new ArrayList<>();
 		public Map<String, Long> killSeen = new HashMap<>();
 		public Map<String, String> chosen = new HashMap<>();
+		/** Слепок счётчиков на начало суток и недели: прогресс ежедневных и еженедельных квестов считается от него. */
+		public Map<String, Integer> baseDay = new HashMap<>();
+		public Map<String, Integer> baseWeek = new HashMap<>();
+		public String weekKey = "";
+		public String questDayKey = "";
+		/** Посещённые биомы и измерения (для квестов на исследование). */
+		public List<String> biomes = new ArrayList<>();
+		public List<String> dims = new ArrayList<>();
+		/** Сыгранные эмоции (для квеста на коллекцию). */
+		public List<String> emotesUsed = new ArrayList<>();
+		/** Использованные промокоды: «ник:хэш». */
+		public List<String> promoUsed = new ArrayList<>();
 	}
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -74,6 +86,14 @@ public final class ArcadeStore {
 				if (d.killSeen == null) d.killSeen = new HashMap<>();
 				if (d.chosen == null) d.chosen = new HashMap<>();
 				if (d.dayKey == null) d.dayKey = "";
+				if (d.baseDay == null) d.baseDay = new HashMap<>();
+				if (d.baseWeek == null) d.baseWeek = new HashMap<>();
+				if (d.weekKey == null) d.weekKey = "";
+				if (d.questDayKey == null) d.questDayKey = "";
+				if (d.biomes == null) d.biomes = new ArrayList<>();
+				if (d.dims == null) d.dims = new ArrayList<>();
+				if (d.emotesUsed == null) d.emotesUsed = new ArrayList<>();
+				if (d.promoUsed == null) d.promoUsed = new ArrayList<>();
 				if (d.xp < 0) d.xp = 0;
 				data = d;
 			}
@@ -120,6 +140,24 @@ public final class ArcadeStore {
 		Data d = get();
 		d.xp += Math.max(0, xp);
 		d.earnedTotal += Math.max(0, xp);
+		save();
+	}
+
+	/** Выдаёт предмет или эмоцию навсегда (награда квеста, промокод). false — уже есть. */
+	public static synchronized boolean grant(String id) {
+		Data d = get();
+		if (id == null || d.owned.contains(id)) return false;
+		d.owned.add(id);
+		save();
+		return true;
+	}
+
+	/** Начисляет опыт как награду (квесты, промокоды): без дневного лимита игр. */
+	public static synchronized void addBonusXp(long xp) {
+		Data d = get();
+		long add = Math.max(0L, xp);
+		d.xp = (int) Math.min(2_000_000_000L, d.xp + add);
+		d.earnedTotal += add;
 		save();
 	}
 
@@ -178,7 +216,7 @@ public final class ArcadeStore {
 			d.log.add(new long[]{now, game.hashCode(), diff, xp});
 			while (d.log.size() > 200) d.log.remove(0);
 			rw = new Reward(xp, note);
-			QuestStore.onGame(game, diff, result);
+			QuestStore.onGame(game, diff, result, moves, ms);
 		}
 		save();
 		return rw;

@@ -115,6 +115,16 @@ public class EmoteScreen extends Screen {
 
 		int num = UiShapes.mulA(accent, (0.5f + 0.5f * hv) * a);
 		int tc = UiShapes.mulA(UiShapes.lerp(0xFFC4C8CE, 0xFFFFFFFF, hv), a);
+		boolean locked = i >= EmoteModule.PREMIUM && !com.flyvisual.arcade.ArcadeStore.owns(EmoteModule.PREMIUM_IDS[i - EmoteModule.PREMIUM]);
+		if (locked) {
+			tc = UiShapes.mulA(tc, 0.5f);
+			// Замок: эмоция ещё не получена
+			int lx = x + BTN_W - 15, ly = y + 9;
+			int lc = UiShapes.mulA(0xFFB8BCC4, 0.8f * a);
+			UiShapes.roundRect(ctx, lx + 1, ly - 3, 6, 4, 2, lc);
+			UiShapes.roundRect(ctx, lx + 2, ly - 2, 4, 3, 1, UiShapes.mulA(0xFF141518, a));
+			UiShapes.roundRect(ctx, lx, ly + 1, 8, 6, 2, lc);
+		}
 		if (((tc >>> 24) & 0xFF) >= 12) {
 			ctx.drawText(textRenderer, String.valueOf(i + 1), x + 8, y + 9, num, true);
 			String nm = EmoteModule.NAMES[i];
